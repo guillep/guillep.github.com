@@ -77,7 +77,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v2.0.0</span></p>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v3.0.0</span></p>
   <nav class="steps">
     <button data-view="import" class="active">1. Import</button>
     <button data-view="config">2. Configure</button>
@@ -111,7 +111,7 @@ progress{width:100%;height:10px}
   <div class="grid2">
     <div class="panel">
       <h2>General</h2>
-      <label class="f">Number of levels (incl. original)<input type="number" min="3" max="12" data-k="levels"></label>
+      <label class="f">Number of levels (the solution is extra)<input type="number" min="2" max="12" data-k="levels"></label>
       <label class="f">Random seed<span class="row"><input type="text" data-k="seed"><button class="btn small" id="randSeed">🎲</button></span></label>
       <label class="f">Processing size (px, long side)<input type="number" min="400" max="4000" step="100" data-k="maxSide"></label>
       <label class="f">Warn above file size (MB)<input type="number" min="1" max="500" data-k="maxMB"></label>
@@ -141,8 +141,8 @@ progress{width:100%;height:10px}
       </tbody>
     </table>
     </div>
-    <h2 style="margin-top:16px">Levels</h2>
-    <div class="tablewrap"><table class="recipes" id="recipeTable"></table></div>
+    <details style="margin-top:16px"><summary><b>Levels</b> <span class="hint">(per-level values, click to edit)</span></summary>
+    <div class="tablewrap"><table class="recipes" id="recipeTable"></table></div></details>
     <div class="msgs" id="recipeMsgs"></div>
     <h2 style="margin-top:16px">Progression preview <span class="hint" id="previewName"></span></h2>
     <div class="strip" id="previewStrip"><span class="hint">Import an image to see a preview.</span></div>
@@ -268,7 +268,8 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='2.0.0';
+const VERSION='3.0.0';
+const CURVE=1.6;
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -293,7 +294,7 @@ const cfg={
   levels:4,seed:'guess-1',maxSide:1600,maxMB:25,
   enabled:{scramble:true,pixelate:false,blur:false,noise:false},
   pixelate:{interp:'nearest'},noise:{type:'mono',dist:'gaussian',opacity:60},
-  hard:{blur:0,pixel:0,cols:24,noise:40},easy:{blur:0,pixel:0,cols:5,noise:0},
+  hard:{blur:0,pixel:0,cols:24,noise:40},easy:{blur:0,pixel:0,cols:10,noise:0},
   recipes:[],
   pdf:{title:'Guess the image',subtitle:'',showCount:true,aspect:'16:9',bg:'#111111',showLevel:true,showDiff:true,format:'auto',quality:90}
 };
@@ -308,15 +309,16 @@ const setK=(o,p,v)=>{const ks=p.split('.'),last=ks.pop();ks.reduce((a,k)=>a[k],o
 const tick=()=>new Promise(r=>setTimeout(r,0));
 
 function buildRecipes(){
-  const m=cfg.levels-1,H=cfg.hard,Z=cfg.easy;
+  const m=cfg.levels,H=cfg.hard,Z=cfg.easy;
   cfg.recipes=Array.from({length:m},(_,i)=>{
-    const t=m===1?1:i/(m-1);
+    // Slow curve: difficulty stays high longer, then drops near the end.
+    const t=Math.pow(m===1?1:i/(m-1),CURVE);
     const lin=(a,b)=>a+(b-a)*t;
     const geo=(a,b)=>a>0&&b>0?a*Math.pow(b/a,t):lin(a,b);
-    return {blur:Math.round(geo(H.blur,Z.blur)*10)/10,pixel:Math.round(geo(H.pixel,Z.pixel)),cols:Math.max(1,Math.round(geo(H.cols,Z.cols))),noise:Math.round(lin(H.noise,Z.noise))};
+    return {blur:Math.round(geo(H.blur,Z.blur)*10)/10,pixel:Math.round(geo(H.pixel,Z.pixel)),cols:Math.max(1,Math.round(lin(H.cols,Z.cols))),noise:Math.round(lin(H.noise,Z.noise))};
   });
 }
-function diffLabel(i){const m=cfg.levels-1;if(i>=m)return'Original';const h=m===1?0:1-i/(m-1);return h>=.8?'Very hard':h>=.6?'Hard':h>=.4?'Medium-hard':h>=.2?'Medium':'Easy'}
+function diffLabel(i){const m=cfg.levels;if(i>=m)return'Solution';const h=m===1?0:1-i/(m-1);return h>=.8?'Very hard':h>=.6?'Hard':h>=.4?'Medium-hard':h>=.2?'Medium':'Easy'}
 function recipeText(i){
   const R=cfg.recipes[i];if(!R)return'Original';const p=[];
   if(cfg.enabled.blur&&R.blur>0)p.push(`blur ${R.blur}`);
@@ -436,7 +438,7 @@ function renderRecipes(){
   const t=$('#recipeTable');const m=cfg.recipes.length;
   let h='<thead><tr><th>Level</th><th>Difficulty</th><th>Blur</th><th>Pixelation</th><th>Scramble columns</th><th>Noise %</th></tr></thead><tbody>';
   cfg.recipes.forEach((R,i)=>{h+=`<tr><td>${i+1}</td><td>${diffLabel(i)}</td>`+['blur','pixel','cols','noise'].map(k=>`<td><input type="number" min="${k==='cols'?1:0}" ${k==='blur'?'step="0.5"':''} ${k==='noise'?'max="100"':''} data-r="${i}" data-rk="${k}" value="${R[k]}" ${cfg.enabled[{pixel:'pixelate',cols:'scramble'}[k]||k]?'':'disabled'}></td>`).join('')+'</tr>'});
-  h+=`<tr><td>${m+1}</td><td>Original</td><td colspan="4" class="hint">No transformation</td></tr></tbody>`;
+  h+=`<tr><td></td><td>Solution</td><td colspan="4" class="hint">No transformation</td></tr></tbody>`;
   t.innerHTML=h;
   t.querySelectorAll('input').forEach(el=>el.oninput=()=>{const v=parseFloat(el.value);if(isNaN(v)||v<0)return;if(el.dataset.rk==='cols'&&v<1)return;cfg.recipes[+el.dataset.r][el.dataset.rk]=el.dataset.rk==='blur'?v:Math.round(Math.min(el.max?+el.max:1e9,v));checkMonotonic();saveCfg();schedulePreview()});
   checkMonotonic();
@@ -465,8 +467,8 @@ async function runPreview(){
     const blobs=await E.generate(bitmap,w,h,cfg.recipes,engineOpts(),imageSeed(img));bitmap.close();
     if(run!==previewRun)return;
     previewUrls.forEach(u=>URL.revokeObjectURL(u));previewUrls=blobs.map(b=>URL.createObjectURL(b));
-    strip.innerHTML=previewUrls.map((u,i)=>`<figure><img src="${u}" alt="" data-pv="${i}"><figcaption><b>Level ${i+1}</b> · ${diffLabel(i)}<br>${esc(recipeText(i))}</figcaption></figure>`).join('');
-    strip.querySelectorAll('img').forEach(el=>el.onclick=()=>openLightbox(previewUrls.map((u,i)=>({url:u,cap:`Preview · Level ${i+1} · ${diffLabel(i)} · ${recipeText(i)}`})),+el.dataset.pv));
+    strip.innerHTML=previewUrls.map((u,i)=>`<figure><img src="${u}" alt="" data-pv="${i}"><figcaption><b>${i<cfg.levels?'Level '+(i+1):'Solution'}</b> · ${diffLabel(i)}<br>${esc(recipeText(i))}</figcaption></figure>`).join('');
+    strip.querySelectorAll('img').forEach(el=>el.onclick=()=>openLightbox(previewUrls.map((u,i)=>({url:u,cap:`Preview · ${i<cfg.levels?'Level '+(i+1):'Solution'} · ${diffLabel(i)} · ${recipeText(i)}`})),+el.dataset.pv));
   }catch(e){strip.innerHTML=`<span class="hint">Preview failed: ${esc(e.message)}</span>`}
 }
 
@@ -483,7 +485,7 @@ function setProgress(v,text){$('#progress').value=v;$('#progressText').textConte
 function setBusy(b){busy=b;$('#cancel').disabled=!b;['#regenAll','#exportPdf','#exportZip','#generate'].forEach(s=>$(s).disabled=b);document.querySelectorAll('[data-regen]').forEach(x=>x.disabled=b)}
 async function generateImages(list){
   if(busy)return;cancelled=false;setBusy(true);$('#reviewMsgs').innerHTML='';
-  const key=genKey(),L=cfg.levels;let done=0;
+  const key=genKey(),L=cfg.levels+1;let done=0;
   try{
     for(const img of list){
       if(cancelled)break;
@@ -512,7 +514,7 @@ function renderReview(){
   if(!images.length){g.innerHTML='<p class="hint">No images imported.</p>';renderSlides();return}
   g.innerHTML=images.map((im,qi)=>{
     const stale=im.levels&&im.genKey!==key;
-    const strip=im.levels?im.levels.map((l,i)=>`<figure><img src="${l.url}" alt="" data-lb="${im.uid}:${i}"><figcaption><b>${i+1<cfg.levels||!stale?'Level '+(i+1):'Level '+(i+1)}</b> · ${diffLabel(i)}<br>${esc(im.genKey===key?recipeText(i):'')}</figcaption></figure>`).join(''):`<span class="hint">${im.status==='processing'?'Processing…':im.status==='error'?esc('Error: '+im.error):'Not generated.'}</span>`;
+    const strip=im.levels?im.levels.map((l,i)=>`<figure><img src="${l.url}" alt="" data-lb="${im.uid}:${i}"><figcaption><b>${i<cfg.levels?'Level '+(i+1):'Solution'}</b> · ${diffLabel(i)}<br>${esc(im.genKey===key?recipeText(i):'')}</figcaption></figure>`).join(''):`<span class="hint">${im.status==='processing'?'Processing…':im.status==='error'?esc('Error: '+im.error):'Not generated.'}</span>`;
     return `<div class="group"><div class="head"><img src="${im.thumb}" style="width:56px;height:42px;object-fit:contain" alt=""><b>Q${qi+1}</b><span>${esc(im.name)}</span><label class="hint">Answer <input data-ans="${im.uid}" value="${esc(im.answer)}"></label><span class="status-${im.status}">${im.status}</span>${stale?'<span class="stale">settings changed, regenerate</span>':''}<span class="spacer"></span><button class="btn small" data-regen="${im.uid}" ${busy?'disabled':''}>Regenerate</button></div><div class="strip">${strip}</div></div>`;
   }).join('');
   g.querySelectorAll('[data-ans]').forEach(el=>el.oninput=()=>{images.find(x=>x.uid==el.dataset.ans).answer=el.value;renderSlides()});
@@ -520,15 +522,15 @@ function renderReview(){
   g.querySelectorAll('[data-lb]').forEach(el=>el.onclick=()=>{const [u,i]=el.dataset.lb.split(':');const im=images.find(x=>x.uid==u);openLightbox(im.levels.map((l,j)=>({url:l.url,cap:`${im.name} · Level ${j+1}/${im.levels.length} · ${diffLabel(j)} · ${recipeText(j)}`})),+i)});
   renderSlides();
 }
-function readyImages(){return images.filter(im=>im.levels&&im.levels.length===cfg.levels)}
+function readyImages(){return images.filter(im=>im.levels&&im.levels.length===cfg.levels+1)}
 function slidePlan(){
   const imgs=readyImages(),plan=[{kind:'title',n:imgs.length}];
-  imgs.forEach((im,q)=>{for(let l=0;l<cfg.levels;l++)plan.push({kind:'level',q:q+1,l,im})});
+  imgs.forEach((im,q)=>{for(let l=0;l<=cfg.levels;l++)plan.push({kind:'level',q:q+1,l,im})});
   plan.push({kind:'answersTitle'});
   for(let i=0;i<imgs.length;i+=6)plan.push({kind:'answers',items:imgs.slice(i,i+6).map((im,j)=>({q:i+j+1,im}))});
   return plan;
 }
-function levelLabel(l){const L=cfg.levels,parts=[];if(l===L-1)return 'Original';if(cfg.pdf.showLevel)parts.push(`Level ${l+1} / ${L}`);if(cfg.pdf.showDiff)parts.push(diffLabel(l));return parts.join(' · ')}
+function levelLabel(l){const L=cfg.levels,parts=[];if(l===L)return 'Solution';if(cfg.pdf.showLevel)parts.push(`Level ${l+1} / ${L}`);if(cfg.pdf.showDiff)parts.push(diffLabel(l));return parts.join(' · ')}
 function renderSlides(){
   const plan=slidePlan(),fg=textColor(cfg.pdf.bg),box=$('#slides');
   const ar=cfg.pdf.aspect==='4:3'?'4/3':'16/9';
@@ -576,7 +578,7 @@ async function buildPdf(onStep){
   async function embedLevel(im,l){
     const k=im.uid+':'+l;if(cache.has(k))return cache.get(k);
     let e;
-    if(l===cfg.levels-1){
+    if(l===cfg.levels){
       const bytes=new Uint8Array(await im.file.arrayBuffer());
       try{
         // Embed the original file directly when it is safe: no recompression.
@@ -610,7 +612,7 @@ async function buildPdf(onStep){
       const cols=3,rows=2,gx=24,top=H-60,cw=(W-gx*2)/cols,ch=(top-16)/rows;
       for(let j=0;j<s.items.length;j++){
         const it=s.items[j],cx=gx+(j%cols)*cw,cy=top-Math.floor(j/cols)*ch-ch;
-        fit(p,await embedLevel(it.im,cfg.levels-1),cx+8,cy+30,cw-16,ch-38);
+        fit(p,await embedLevel(it.im,cfg.levels),cx+8,cy+30,cw-16,ch-38);
         const cap=clip(`${it.q}. ${it.im.answer||it.im.name}`,font,13,cw-16);
         p.drawText(cap,{x:cx+(cw-font.widthOfTextAtSize(cap,13))/2,y:cy+12,size:13,font,color:fg});
       }
@@ -651,7 +653,7 @@ $('#exportZip').onclick=async()=>{
       const nid='image-'+pad(i+1,3),dir=root.folder('images/'+nid);
       im.levels.forEach((l,j)=>dir.file(`level-${pad(j+1,2)}.png`,l.blob));
       root.file(`originals/${nid}.${extOf(im.name)||(im.isJpeg?'jpg':'png')}`,im.file);
-      manifest.images.push({id:nid,stableId:im.id,seed:imageSeed(im),originalFilename:im.name,answer:im.answer,originalWidth:im.w,originalHeight:im.h,levels:im.levels.map((_,j)=>({level:j+1,difficulty:diffLabel(j),file:`images/${nid}/level-${pad(j+1,2)}.png`,original:j===cfg.levels-1,transformations:j<cfg.levels-1?{...cfg.recipes[j]}:null}))});
+      manifest.images.push({id:nid,stableId:im.id,seed:imageSeed(im),originalFilename:im.name,answer:im.answer,originalWidth:im.w,originalHeight:im.h,levels:im.levels.map((_,j)=>({level:j+1,difficulty:diffLabel(j),file:`images/${nid}/level-${pad(j+1,2)}.png`,original:j===cfg.levels,transformations:j<cfg.levels?{...cfg.recipes[j]}:null}))});
     });
     root.file('manifest.json',JSON.stringify(manifest,null,2));
     const bytes=await zip.generateAsync({type:'uint8array',compression:'STORE'},m=>setProgress(m.percent/100,`Building ZIP: ${Math.round(m.percent)}%`));
@@ -661,7 +663,7 @@ $('#exportZip').onclick=async()=>{
 };
 
 // ---------- Init ----------
-const DEFAULTS=JSON.parse(JSON.stringify(cfg)),CFG_KEY='scrambler.settings.v2';
+const DEFAULTS=JSON.parse(JSON.stringify(cfg)),CFG_KEY='scrambler.settings.v3';
 function saveCfg(){try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){}}
 function loadCfg(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(CFG_KEY))}catch(e){}
@@ -669,7 +671,7 @@ function loadCfg(){
   if(!saved||typeof saved!=='object')return;
   const merge=(dst,src)=>{for(const k in dst){if(!(k in src))continue;if(dst[k]&&typeof dst[k]==='object'&&!Array.isArray(dst[k]))merge(dst[k],src[k]||{});else if(typeof src[k]===typeof dst[k])dst[k]=src[k]}};
   merge(cfg,saved);
-  const ok=Array.isArray(cfg.recipes)&&cfg.recipes.length===cfg.levels-1&&cfg.recipes.every(R=>R&&['blur','pixel','cols','noise'].every(k=>typeof R[k]==='number'));
+  const ok=Array.isArray(cfg.recipes)&&cfg.recipes.length===cfg.levels&&cfg.recipes.every(R=>R&&['blur','pixel','cols','noise'].every(k=>typeof R[k]==='number'));
   if(!ok)buildRecipes();
 }
 $('#resetCfg').onclick=()=>{if(!confirm('Reset all settings to defaults?'))return;const d=JSON.parse(JSON.stringify(DEFAULTS));for(const k in d)cfg[k]=d[k];buildRecipes();saveCfg();renderConfig();schedulePreview()};

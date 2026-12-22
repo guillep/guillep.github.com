@@ -18,22 +18,28 @@
 
 ## Levels
 
-- Number of levels: 3–12, default 4. The original is always the last level.
+- Number of levels: 2–12, default 4.
+- The solution (the original) is not a level. It comes after them: 4 levels give 4 + 1 slides per question.
 - Every image uses the same recipe per level. No per-image difficulty.
 - You set the hardest and easiest recipe. Levels in between are interpolated.
-- Interpolation is geometric for grid sizes and blur, linear for noise.
-- Any cell in the levels table can be edited by hand.
+- Interpolation follows a slow curve: t^1.6 (`CURVE`). Difficulty stays high longer, then drops near the end.
+- Columns and noise are linear on that curve. Blur and pixelation are geometric on it.
+- Default columns with 4 levels: 24, 22, 17, 10.
+- Any cell in the levels table can be edited by hand. The table is collapsed by default.
 - Changing the level count or the endpoints rebuilds the table and drops hand edits.
 - The page warns when a transformation does not get easier at every level.
 
 ## Transformations
+
+- The Transformations panel turns each technique on or off and sets its global options.
+- The levels table sets how strong each technique is per level.
 
 Applied in this order: scramble, pixelate, blur, noise.
 
 - **Scramble** (on by default). It always shuffles 100% of the pieces. Every piece moves.
   - Pieces are squares. Each level sets only the number of columns.
   - Piece size = width / columns. Rows = height / piece size, rounded.
-  - Default: 24 columns down to 5. 1 means off.
+  - Default: 24 columns down to 10. The easiest level must still be a challenge. 1 means off.
   - Pieces are copied without smoothing.
   - Each level uses its own seed.
 - **Pixelate** (off by default). The value is blocks along the long side. 0 means off. Nearest or bilinear upscaling.
@@ -48,7 +54,7 @@ Applied in this order: scramble, pixelate, blur, noise.
 
 ## Settings
 
-- All settings are saved in `localStorage` (`scrambler.settings.v2`), including hand-edited recipes.
+- All settings are saved in `localStorage` (`scrambler.settings.v3`), including hand-edited recipes.
 - Saved settings are merged onto the defaults. Unknown or wrong-typed keys are ignored.
 - "Reset to defaults" clears them back.
 - Change the key when the settings shape breaks.
