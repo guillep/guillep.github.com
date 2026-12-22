@@ -83,7 +83,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v7.0.0</span></p>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v8.0.0</span></p>
 </header>
 <main class="layout">
 <div class="maincol">
@@ -126,15 +126,13 @@ progress{width:100%;height:10px}
 </div>
 <aside class="side">
   <div class="panel">
-    <button class="btn primary wide" id="generate">Generate</button>
-    <button class="btn wide" id="cancel" disabled>Cancel</button>
+    <div class="row"><button class="btn primary" id="exportBtn" style="flex:1">Export</button><select id="exportFmt" class="btn"><option value="pdf">PDF slides</option><option value="zip">ZIP images</option></select></div>
     <div style="margin-top:10px"><progress id="progress" value="0" max="1"></progress></div>
-    <div class="hint" id="progressText">Not generated yet.</div>
+    <div class="row"><span class="hint" id="progressText" style="flex:1">Add images to start.</span><button class="btn small" id="cancel" disabled>Cancel</button></div>
     <div class="msgs" id="reviewMsgs"></div>
-    <div class="row" style="margin-top:10px"><button class="btn primary" id="exportPdf" style="flex:1">Export PDF</button><button class="btn" id="exportZip">ZIP</button></div>
   </div>
   <div class="panel">
-    <h2>PDF</h2>
+    <h2>Export options</h2>
     <label class="f">Title<input type="text" data-k="pdf.title"></label>
     <label class="f">Subtitle<input type="text" data-k="pdf.subtitle"></label>
     <label class="f">Aspect ratio<select data-k="pdf.aspect"><option value="16:9">16:9</option><option value="4:3">4:3</option></select></label>
@@ -142,8 +140,6 @@ progress{width:100%;height:10px}
     <label class="f">Show question count<input type="checkbox" data-k="pdf.showCount"></label>
     <label class="f">Show level numbers<input type="checkbox" data-k="pdf.showLevel"></label>
     <label class="f">Show difficulty labels<input type="checkbox" data-k="pdf.showDiff"></label>
-    <label class="f">Slide images<select data-k="pdf.format"><option value="auto">JPEG (PNG if transparent)</option><option value="png">Always PNG</option></select></label>
-    <label class="f">JPEG quality (%)<input type="number" min="50" max="100" data-k="pdf.quality"></label>
   </div>
   <div class="panel">
     <details><summary><b>Advanced</b></summary>
@@ -152,6 +148,8 @@ progress{width:100%;height:10px}
       <p class="hint">Decides how pieces are shuffled. Same seed, same images, same result. Change it for a new shuffle.</p>
       <label class="f">Processing size (px, long side)<input type="number" min="400" max="4000" step="100" data-k="maxSide"></label>
       <p class="hint">Images are shrunk to this size before transforming. Bigger is sharper in the PDF but slower and heavier.</p>
+      <label class="f">PDF slide images<select data-k="pdf.format"><option value="auto">JPEG (PNG if transparent)</option><option value="png">Always PNG</option></select></label>
+      <label class="f">JPEG quality (%)<input type="number" min="50" max="100" data-k="pdf.quality"></label>
       <label class="f">Warn above file size (MB)<input type="number" min="1" max="500" data-k="maxMB"></label>
       </div>
     </details>
@@ -232,7 +230,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='7.0.0';
+const VERSION='8.0.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -420,7 +418,7 @@ function checkMonotonic(){
 $('#randSeed').onclick=()=>{cfg.seed=Math.random().toString(36).slice(2,10);saveCfg();renderConfig();schedulePreview()};
 
 let previewTimer=null,previewRun=0,previewUrls=[];
-function schedulePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(runPreview,300)}
+function schedulePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(runPreview,300);scheduleGenerate()}
 async function runPreview(){
   const img=images[0],strip=$('#previewStrip');
   if(!img){strip.innerHTML='<span class="hint">Import an image to see a preview.</span>';$('#previewName').textContent='';return}
@@ -445,7 +443,7 @@ async function decodeNormalized(img,maxSide){
   return {bitmap:await createImageBitmap(c),w,h};
 }
 function setProgress(v,text){$('#progress').value=v;$('#progressText').textContent=text}
-function setBusy(b){busy=b;$('#cancel').disabled=!b;['#exportPdf','#exportZip','#generate'].forEach(s=>$(s).disabled=b);document.querySelectorAll('[data-regen]').forEach(x=>x.disabled=b)}
+function setBusy(b){busy=b;$('#cancel').disabled=!b;document.querySelectorAll('[data-regen]').forEach(x=>x.disabled=b)}
 async function generateImages(list){
   if(busy)return;cancelled=false;setBusy(true);$('#reviewMsgs').innerHTML='';
   const key=genKey(),L=cfg.levels+1;let done=0;
@@ -459,15 +457,21 @@ async function generateImages(list){
         freeLevels(img);img.levels=blobs.map(b=>({blob:b,url:URL.createObjectURL(b)}));img.genKey=key;img.status='done';img.error=null;
       }catch(e){
         if(cancelled){img.status=img.levels?'done':'ready';break}
-        img.status='error';img.error=e.message;msg('#reviewMsgs',`${img.name}: generation failed (${e.message}). The image may be too large for available memory; try a smaller processing size.`,'err');
+        img.status='error';img.error=e.message;img.errKey=key;msg('#reviewMsgs',`${img.name}: generation failed (${e.message}). The image may be too large for available memory; try a smaller processing size.`,'err');
       }
       done++;setProgress(done/list.length,`${done}/${list.length} images processed`);
       await tick();
     }
     if(cancelled)setProgress($('#progress').value,'Cancelled.');
-  }finally{setBusy(false);renderReview()}
+    else if(!staleImages().length)setProgress(1,`${images.length} image${images.length===1?'':'s'} ready.`);
+  }finally{setBusy(false);renderReview();if(pendingGen){pendingGen=false;scheduleGenerate()}}
 }
-$('#generate').onclick=()=>generateImages(images.slice());
+// Generation runs in the background whenever images or settings change.
+let genTimer=null,pendingGen=false;
+function staleImages(){const k=genKey();return images.filter(im=>im.status==='error'?im.errKey!==k:(!im.levels||im.genKey!==k))}
+function scheduleGenerate(){clearTimeout(genTimer);genTimer=setTimeout(autoGen,600)}
+function autoGen(){if(busy){pendingGen=true;return}const list=staleImages();if(list.length)return generateImages(list)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('#cancel').onclick=()=>{cancelled=true;killWorker()};
 
 // ---------- Review ----------
@@ -587,23 +591,23 @@ function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes
 const slug=s=>(s||'game').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'game';
 function checkReady(){
   const ready=readyImages();
-  if(!ready.length){msg('#reviewMsgs','Generate the images first.','err');return null}
-  const stale=images.filter(im=>!im.levels||im.genKey!==genKey());
-  if(stale.length&&!confirm(`${stale.length} image(s) are missing or were generated with older settings. Export anyway?`))return null;
+  if(!ready.length){msg('#reviewMsgs','No images could be generated.','err');return null}
+  const bad=images.filter(im=>im.status==='error');
+  if(bad.length)msg('#reviewMsgs',`${bad.length} image(s) failed and are left out.`,'warn');
   return ready;
 }
-$('#exportPdf').onclick=async()=>{
-  $('#reviewMsgs').innerHTML='';if(!checkReady())return;
+async function exportPdf(){
+  if(!checkReady())return;
   if(typeof PDFLib==='undefined'){msg('#reviewMsgs','pdf-lib failed to load. Check your connection and reload the page.','err');return}
   cancelled=false;setBusy(true);
   try{const bytes=await buildPdf((i,n)=>setProgress(i/n,`Building PDF: slide ${i}/${n}`));download(bytes,slug(cfg.pdf.title)+'.pdf','application/pdf');setProgress(1,`PDF ready (${(bytes.length/1048576).toFixed(1)} MB).`)}
   catch(e){if(cancelled)setProgress(0,'Cancelled.');else msg('#reviewMsgs','PDF generation failed: '+e.message,'err')}
   finally{setBusy(false)}
-};
+}
 
 // ---------- ZIP ----------
-$('#exportZip').onclick=async()=>{
-  $('#reviewMsgs').innerHTML='';const ready=checkReady();if(!ready)return;
+async function exportZip(){
+  const ready=checkReady();if(!ready)return;
   if(typeof JSZip==='undefined'){msg('#reviewMsgs','JSZip failed to load. Check your connection and reload the page.','err');return}
   cancelled=false;setBusy(true);
   try{
@@ -622,6 +626,18 @@ $('#exportZip').onclick=async()=>{
     download(bytes,slug(cfg.pdf.title)+'.zip','application/zip');setProgress(1,'ZIP ready.');
   }catch(e){msg('#reviewMsgs','ZIP generation failed: '+e.message,'err')}
   finally{setBusy(false)}
+}
+$('#exportBtn').onclick=async()=>{
+  $('#reviewMsgs').innerHTML='';
+  if(!images.length){msg('#reviewMsgs','Add images first.','err');return}
+  const btn=$('#exportBtn');btn.disabled=true;clearTimeout(genTimer);
+  try{
+    while(busy)await sleep(150);
+    cancelled=false;
+    const st=staleImages();if(st.length)await generateImages(st);
+    if(cancelled)return;
+    await ($('#exportFmt').value==='zip'?exportZip():exportPdf());
+  }finally{btn.disabled=false}
 };
 
 // ---------- Init ----------

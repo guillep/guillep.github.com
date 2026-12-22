@@ -20,7 +20,12 @@
 
 - One page, no wizard steps. Changed in v6.0.0.
 - Main column, one scroll: images (gallery and drop zone), Difficulty with preview, Results, Slide order.
-- Right sidebar, sticky: Generate, Cancel, progress, Export PDF/ZIP, PDF options, Advanced, Reset.
+- Right sidebar, sticky: Export button with a format dropdown (PDF slides / ZIP images), progress, Cancel, Export options, Advanced, Reset.
+- No Generate button (since v8.0.0). Generation runs in the background 600 ms after images or settings change.
+- Export first waits for, or finishes, any pending generation, then builds the file.
+- Export options: title, subtitle, aspect ratio, background, what the slides show.
+- Advanced: seed, processing size, PDF image format and JPEG quality, file size warning.
+- A failed image is retried only after settings change. Export leaves it out with a warning.
 - Below 900 px wide the sidebar goes under the main column.
 - Files can be dropped anywhere on the page.
 - Every change re-renders the preview, results and slide order. Results from old settings are marked for regeneration.
