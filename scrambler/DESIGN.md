@@ -1,0 +1,63 @@
+# Scrambler: design decisions
+
+## Purpose
+
+- Make an image-guessing game.
+- Each image gets a series of versions. Each one is easier than the last.
+- The main output is a PDF slide deck. It must play offline in any PDF viewer.
+- The ZIP export (images and a manifest) is optional.
+
+## Architecture
+
+- One static HTML file, plain JavaScript.
+- Not React/Vite as the original spec suggested. One file fits `public/` with no tooling.
+- pdf-lib and JSZip come from cdnjs. The page needs internet on first load. The PDF does not.
+- No service worker.
+- Image processing runs in a Web Worker with OffscreenCanvas. If that is missing, it runs on the main thread.
+- Images are processed one at a time. Generation can be cancelled.
+
+## Levels
+
+- Number of levels: 3–12, default 6. The original is always the last level.
+- Every image uses the same recipe per level. No per-image difficulty.
+- You set the hardest and easiest recipe. Levels in between are interpolated.
+- Interpolation is geometric for grid sizes and blur, linear for noise.
+- Any cell in the levels table can be edited by hand.
+- Changing the level count or the endpoints rebuilds the table and drops hand edits.
+- The page warns when a transformation does not get easier at every level.
+
+## Transformations
+
+Applied in this order: scramble, pixelate, blur, noise.
+
+- **Scramble** (on by default). It always shuffles 100% of the pieces. Difficulty comes from the grid size: each level sets columns × rows. Default: 16×16 down to 3×3. 1×1 means off. Every piece moves. Each level uses its own seed.
+- **Pixelate** (off by default). The value is blocks along the long side. 0 means off. Nearest or bilinear upscaling.
+- **Blur** (off by default). Gaussian, made from three box blurs. It is our own code, not canvas `filter`, so it gives the same result in every browser. The radius is in px for a 1000 px image and scales with image size. Uses premultiplied alpha.
+- **Noise** (off by default). Monochrome, colour or salt & pepper. Gaussian or uniform. Global opacity.
+
+## Determinism
+
+- Image id: hash of the file's bytes and its size. It does not depend on the filename or the order.
+- Image seed: global seed plus image id.
+- Same files, settings and seed give the same PNGs.
+
+## Images
+
+- Decoded with EXIF orientation applied.
+- Downscaled for processing to a max long side (default 1600 px).
+- Generated levels are PNG.
+
+## PDF
+
+- 16:9 by default (960×540 pt), or 4:3.
+- Slides: a title slide, then every level of every question in order, then an answer-key divider, then answer pages with 6 per page.
+- Game slides show the question number. The level number and difficulty label are optional. No filenames or answers.
+- The answer for each question can be edited. It defaults to the filename without its extension.
+- Level images are JPEG, or PNG if the image is transparent. You can choose always PNG.
+- The original is embedded as is when safe: PNG files, and JPEGs with no rotation. Otherwise it is re-encoded.
+- Each image is embedded once and reused on the answer slides.
+- Helvetica only (standard font). Characters outside WinAnsi become `?`.
+
+## Privacy
+
+- Nothing leaves the browser.
