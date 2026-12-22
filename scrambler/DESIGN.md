@@ -33,7 +33,7 @@
 
 - One Difficulty table: per technique, an on/off box, hardest value, easiest value and options.
 - The collapsed Levels table shows and edits the per-level values.
-- Defaults when turned on: pixelation 16→80 blocks, blur 12→2, noise 50→15%.
+- Defaults when turned on: pixelation 10→20 blocks, blur 100→20, noise 50→15%.
 
 Applied in this order: scramble, pixelate, blur, noise.
 
@@ -57,7 +57,7 @@ Applied in this order: scramble, pixelate, blur, noise.
 
 - Seed, processing size and file size warning live in a collapsed Advanced panel.
 
-- All settings are saved in `localStorage` (`scrambler.settings.v4`), including hand-edited recipes.
+- All settings are saved in `localStorage` (`scrambler.settings.v5`), including hand-edited recipes.
 - Saved settings are merged onto the defaults. Unknown or wrong-typed keys are ignored.
 - "Reset to defaults" clears them back.
 - Change the key when the settings shape breaks.

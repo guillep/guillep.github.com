@@ -77,7 +77,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v4.0.0</span></p>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v4.1.0</span></p>
   <nav class="steps">
     <button data-view="import" class="active">1. Import</button>
     <button data-view="config">2. Configure</button>
@@ -261,7 +261,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='4.0.0';
+const VERSION='4.1.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -286,7 +286,7 @@ const cfg={
   levels:4,seed:'guess-1',maxSide:1600,maxMB:25,
   enabled:{scramble:true,pixelate:false,blur:false,noise:false},
   pixelate:{interp:'nearest'},noise:{type:'mono',dist:'gaussian',opacity:60},
-  hard:{blur:12,pixel:16,cols:24,noise:50},easy:{blur:2,pixel:80,cols:10,noise:15},
+  hard:{blur:100,pixel:10,cols:24,noise:50},easy:{blur:20,pixel:20,cols:10,noise:15},
   recipes:[],
   pdf:{title:'Guess the image',subtitle:'',showCount:true,aspect:'16:9',bg:'#111111',showLevel:true,showDiff:true,format:'auto',quality:90}
 };
@@ -654,7 +654,7 @@ $('#exportZip').onclick=async()=>{
 };
 
 // ---------- Init ----------
-const DEFAULTS=JSON.parse(JSON.stringify(cfg)),CFG_KEY='scrambler.settings.v4';
+const DEFAULTS=JSON.parse(JSON.stringify(cfg)),CFG_KEY='scrambler.settings.v5';
 function saveCfg(){try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){}}
 function loadCfg(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(CFG_KEY))}catch(e){}
