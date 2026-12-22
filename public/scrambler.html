@@ -18,11 +18,16 @@ header p{margin:4px 0 0;color:var(--muted);font-size:13px}
 nav.steps{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
 nav.steps button{border:1px solid var(--line);background:transparent;color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
 nav.steps button.active{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-main{max-width:1200px;margin:0 auto;padding:16px}
+main{max-width:1440px;margin:0 auto;padding:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.side label.f input[type=text],.side label.f input[type=number],.side label.f select{width:130px}
+button.wide{width:100%;margin-top:6px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none}}
 section.view{display:none}section.view.active{display:block}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
 .panel h2{margin:0 0 12px;font-size:16px}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:40px 16px;text-align:center;color:var(--muted);cursor:pointer}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;text-align:center;color:var(--muted);cursor:pointer}
 .drop.over{border-color:var(--accent);color:var(--fg)}
 button.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit}
 button.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
@@ -30,7 +35,7 @@ button.btn:disabled{opacity:.5;cursor:default}
 button.small{padding:3px 8px;font-size:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spacer{flex:1}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
 .card{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg);cursor:grab;position:relative}
 .card.dragging{opacity:.4}.card.dropbefore{box-shadow:-3px 0 0 var(--accent)}
 .card .thumb{width:100%;aspect-ratio:4/3;object-fit:contain;background:repeating-conic-gradient(#8882 0 25%,transparent 0 50%) 0 0/16px 16px;border-radius:4px;display:block}
@@ -77,37 +82,24 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v5.0.0</span></p>
-  <nav class="steps">
-    <button data-view="import" class="active">1. Import</button>
-    <button data-view="config">2. Configure</button>
-    <button data-view="review">3. Review &amp; export</button>
-  </nav>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v6.0.0</span></p>
 </header>
-<main>
-<section class="view active" id="view-import">
+<main class="layout">
+<div class="maincol">
   <div class="panel">
+    <div class="row">
+      <h2 style="margin:0" id="imgCount">No images</h2>
+      <span class="hint">Drop files anywhere. Drag cards to reorder.</span>
+      <span class="spacer"></span>
+      <button class="btn" id="clearAll">Clear all</button>
+    </div>
+    <div class="gallery" id="gallery"></div>
     <div class="drop" id="drop">
-      <strong>Drop JPG, PNG or ZIP files here</strong><br>
-      <span class="hint">or click to choose files</span>
+      <strong>+ Add JPG, PNG or ZIP</strong> <span class="hint">drop here or click</span>
       <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.zip,image/jpeg,image/png,application/zip" hidden>
     </div>
     <div class="msgs" id="importMsgs"></div>
   </div>
-  <div class="panel">
-    <div class="row">
-      <h2 style="margin:0" id="imgCount">No images</h2>
-      <span class="hint">Drag cards to reorder.</span>
-      <span class="spacer"></span>
-      <button class="btn" id="addMore">Add more</button>
-      <button class="btn" id="clearAll">Clear all</button>
-      <button class="btn primary" id="toConfig">Continue</button>
-    </div>
-    <div class="gallery" id="gallery"></div>
-  </div>
-</section>
-
-<section class="view" id="view-config">
   <div class="panel">
     <h2>Difficulty</h2>
     <label class="f" style="max-width:420px">Number of levels (the solution comes after)<input type="number" min="2" max="12" data-k="levels"></label>
@@ -128,9 +120,33 @@ progress{width:100%;height:10px}
     <h2 style="margin-top:16px">Progression preview <span class="hint" id="previewName"></span></h2>
     <div class="strip" id="previewStrip"><span class="hint">Import an image to see a preview.</span></div>
   </div>
+  <div class="panel"><h2>Results</h2><div id="groups"></div></div>
+  <div class="panel"><h2>Slide order</h2><div class="slides" id="slides"></div></div>
+</div>
+<aside class="side">
+  <div class="panel">
+    <button class="btn primary wide" id="generate">Generate</button>
+    <button class="btn wide" id="cancel" disabled>Cancel</button>
+    <div style="margin-top:10px"><progress id="progress" value="0" max="1"></progress></div>
+    <div class="hint" id="progressText">Not generated yet.</div>
+    <div class="msgs" id="reviewMsgs"></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="exportPdf" style="flex:1">Export PDF</button><button class="btn" id="exportZip">ZIP</button></div>
+  </div>
+  <div class="panel">
+    <h2>PDF</h2>
+    <label class="f">Title<input type="text" data-k="pdf.title"></label>
+    <label class="f">Subtitle<input type="text" data-k="pdf.subtitle"></label>
+    <label class="f">Aspect ratio<select data-k="pdf.aspect"><option value="16:9">16:9</option><option value="4:3">4:3</option></select></label>
+    <label class="f">Background<input type="color" data-k="pdf.bg"></label>
+    <label class="f">Show question count<input type="checkbox" data-k="pdf.showCount"></label>
+    <label class="f">Show level numbers<input type="checkbox" data-k="pdf.showLevel"></label>
+    <label class="f">Show difficulty labels<input type="checkbox" data-k="pdf.showDiff"></label>
+    <label class="f">Slide images<select data-k="pdf.format"><option value="auto">JPEG (PNG if transparent)</option><option value="png">Always PNG</option></select></label>
+    <label class="f">JPEG quality (%)<input type="number" min="50" max="100" data-k="pdf.quality"></label>
+  </div>
   <div class="panel">
     <details><summary><b>Advanced</b></summary>
-      <div style="max-width:520px;margin-top:8px">
+      <div style="margin-top:8px">
       <label class="f">Random seed<span class="row"><input type="text" data-k="seed"><button class="btn small" id="randSeed">🎲</button></span></label>
       <p class="hint">Decides how pieces are shuffled. Same seed, same images, same result. Change it for a new shuffle.</p>
       <label class="f">Processing size (px, long side)<input type="number" min="400" max="4000" step="100" data-k="maxSide"></label>
@@ -139,44 +155,8 @@ progress{width:100%;height:10px}
       </div>
     </details>
   </div>
-  <div class="panel">
-    <h2>PDF presentation</h2>
-    <div class="grid2">
-      <div>
-        <label class="f">Game title<input type="text" data-k="pdf.title"></label>
-        <label class="f">Subtitle<input type="text" data-k="pdf.subtitle"></label>
-        <label class="f">Show number of questions<input type="checkbox" data-k="pdf.showCount"></label>
-        <label class="f">Aspect ratio<select data-k="pdf.aspect"><option value="16:9">16:9</option><option value="4:3">4:3</option></select></label>
-      </div>
-      <div>
-        <label class="f">Background color<input type="color" data-k="pdf.bg"></label>
-        <label class="f">Show level numbers<input type="checkbox" data-k="pdf.showLevel"></label>
-        <label class="f">Show difficulty labels<input type="checkbox" data-k="pdf.showDiff"></label>
-        <label class="f">Slide images<select data-k="pdf.format"><option value="auto">JPEG (PNG if transparent)</option><option value="png">Always PNG (lossless)</option></select></label>
-        <label class="f">JPEG quality (%)<input type="number" min="50" max="100" data-k="pdf.quality"></label>
-      </div>
-    </div>
-  </div>
-  <div class="row"><button class="btn" data-goto="import">Back</button><span class="hint">Settings are saved in this browser.</span><span class="spacer"></span><button class="btn" id="resetCfg">Reset to defaults</button><button class="btn primary" id="generate">Generate</button></div>
-</section>
-
-<section class="view" id="view-review">
-  <div class="panel">
-    <div class="row">
-      <button class="btn" data-goto="config">Back to configuration</button>
-      <button class="btn" id="regenAll">Regenerate all</button>
-      <button class="btn" id="cancel" disabled>Cancel</button>
-      <span class="spacer"></span>
-      <button class="btn" id="exportZip">Export ZIP</button>
-      <button class="btn primary" id="exportPdf">Export PDF</button>
-    </div>
-    <div style="margin-top:10px"><progress id="progress" value="0" max="1"></progress></div>
-    <div class="hint" id="progressText">Not generated yet.</div>
-    <div class="msgs" id="reviewMsgs"></div>
-  </div>
-  <div class="panel"><h2>Results</h2><div id="groups"></div></div>
-  <div class="panel"><h2>Slide order</h2><div class="slides" id="slides"></div></div>
-</section>
+  <div class="row"><span class="hint">Settings are saved in this browser.</span><span class="spacer"></span><button class="btn small" id="resetCfg">Reset to defaults</button></div>
+</aside>
 </main>
 
 <div class="lightbox" id="lightbox">
@@ -249,7 +229,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='5.0.0';
+const VERSION='6.0.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -310,14 +290,13 @@ function genKey(){return JSON.stringify([cfg.levels,cfg.seed,cfg.maxSide,engineO
 function imageSeed(img){return cfg.seed+'|'+img.id}
 
 // ---------- Views ----------
-function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));document.querySelectorAll('nav.steps button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='config'){renderConfig();schedulePreview()}if(v==='review')renderReview();window.scrollTo(0,0)}
-document.querySelectorAll('[data-view],[data-goto]').forEach(b=>b.onclick=()=>show(b.dataset.view||b.dataset.goto));
+function refreshAll(){renderImport();renderReview();schedulePreview()}
 
 function msg(el,text,cls){const d=document.createElement('div');d.className=cls||'';d.textContent=text;$(el).appendChild(d)}
 
 // ---------- Import ----------
 const drop=$('#drop'),fileInput=$('#fileInput');
-drop.onclick=()=>fileInput.click();$('#addMore').onclick=()=>fileInput.click();
+drop.onclick=()=>fileInput.click();
 fileInput.onchange=()=>{handleFiles([...fileInput.files]);fileInput.value=''};
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
@@ -342,7 +321,7 @@ async function handleFiles(files){
     }else if(isImg(f.name)||f.type==='image/jpeg'||f.type==='image/png'){await addImage(f)}
     else msg('#importMsgs',`${f.name}: unsupported format (use JPG, PNG or ZIP).`,'err');
   }
-  renderImport();
+  refreshAll();
 }
 function jpegOrientation(u8){
   try{
@@ -377,12 +356,10 @@ async function addImage(file){
 function freeImage(img){URL.revokeObjectURL(img.thumb);freeLevels(img)}
 function freeLevels(img){if(img.levels)img.levels.forEach(l=>URL.revokeObjectURL(l.url));img.levels=null}
 $('#clearAll').onclick=()=>{if(busy||!images.length||!confirm('Remove all images?'))return;images.forEach(freeImage);images=[];renderImport()};
-$('#toConfig').onclick=()=>show('config');
 
 let dragUid=null;
 function renderImport(){
   $('#imgCount').textContent=images.length?`${images.length} image${images.length>1?'s':''}`:'No images';
-  $('#toConfig').disabled=!images.length;
   const g=$('#gallery');
   g.innerHTML=images.map((im,i)=>`<div class="card" draggable="true" data-uid="${im.uid}"><span class="num">${i+1}</span><button class="rm" title="Remove" data-rm="${im.uid}">×</button><img class="thumb" src="${im.thumb}" alt=""><div class="name" title="${esc(im.name)}">${esc(im.name)}</div><div class="meta">${im.w}×${im.h} · <span class="status-${im.status}">${esc(im.status==='error'?'error':im.status)}</span></div></div>`).join('');
   g.querySelectorAll('[data-rm]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(busy)return;const i=images.findIndex(x=>x.uid==b.dataset.rm);freeImage(images[i]);images.splice(i,1);renderImport()});
@@ -404,7 +381,7 @@ function bindInputs(){
       setK(cfg,k,v);
       if(k==='levels'||k.startsWith('hard.')||k.startsWith('easy.'))buildRecipes();
       saveCfg();
-      renderRecipes();schedulePreview();
+      renderRecipes();renderReview();schedulePreview();
     });
   });
 }
@@ -459,7 +436,7 @@ async function decodeNormalized(img,maxSide){
   return {bitmap:await createImageBitmap(c),w,h};
 }
 function setProgress(v,text){$('#progress').value=v;$('#progressText').textContent=text}
-function setBusy(b){busy=b;$('#cancel').disabled=!b;['#regenAll','#exportPdf','#exportZip','#generate'].forEach(s=>$(s).disabled=b);document.querySelectorAll('[data-regen]').forEach(x=>x.disabled=b)}
+function setBusy(b){busy=b;$('#cancel').disabled=!b;['#exportPdf','#exportZip','#generate'].forEach(s=>$(s).disabled=b);document.querySelectorAll('[data-regen]').forEach(x=>x.disabled=b)}
 async function generateImages(list){
   if(busy)return;cancelled=false;setBusy(true);$('#reviewMsgs').innerHTML='';
   const key=genKey(),L=cfg.levels+1;let done=0;
@@ -481,8 +458,7 @@ async function generateImages(list){
     if(cancelled)setProgress($('#progress').value,'Cancelled.');
   }finally{setBusy(false);renderReview()}
 }
-$('#generate').onclick=()=>{show('review');generateImages(images.slice())};
-$('#regenAll').onclick=()=>generateImages(images.slice());
+$('#generate').onclick=()=>generateImages(images.slice());
 $('#cancel').onclick=()=>{cancelled=true;killWorker()};
 
 // ---------- Review ----------
@@ -652,7 +628,7 @@ function loadCfg(){
   if(!ok)buildRecipes();
 }
 $('#resetCfg').onclick=()=>{if(!confirm('Reset all settings to defaults?'))return;const d=JSON.parse(JSON.stringify(DEFAULTS));for(const k in d)cfg[k]=d[k];buildRecipes();saveCfg();renderConfig();schedulePreview()};
-loadCfg();bindInputs();renderImport();
+loadCfg();bindInputs();renderConfig();refreshAll();
 if(typeof PDFLib==='undefined'||typeof JSZip==='undefined')msg('#importMsgs','Some libraries failed to load. ZIP import and export may not work offline on first visit.','warn');
 </script>
 </body>

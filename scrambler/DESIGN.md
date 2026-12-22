@@ -16,6 +16,15 @@
 - Image processing runs in a Web Worker with OffscreenCanvas. If that is missing, it runs on the main thread.
 - Images are processed one at a time. Generation can be cancelled.
 
+## Layout
+
+- One page, no wizard steps. Changed in v6.0.0.
+- Main column, one scroll: images (gallery and drop zone), Difficulty with preview, Results, Slide order.
+- Right sidebar, sticky: Generate, Cancel, progress, Export PDF/ZIP, PDF options, Advanced, Reset.
+- Below 900 px wide the sidebar goes under the main column.
+- Files can be dropped anywhere on the page.
+- Every change re-renders the preview, results and slide order. Results from old settings are marked for regeneration.
+
 ## Levels
 
 - Number of levels: 2–12, default 4.
