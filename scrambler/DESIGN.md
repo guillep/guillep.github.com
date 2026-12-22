@@ -63,8 +63,9 @@
 - The order is saved in settings and is part of the generation key.
 
 - **Scramble** (on by default). It always shuffles 100% of the pieces. Every piece moves.
-  - Pieces are squares. Each level sets only the number of columns.
-  - Piece size = width / columns. Rows = height / piece size, rounded.
+  - Pieces are squares. Each level sets the number of pieces along the short side (since v10.0.0).
+  - Piece size = short side / pieces. The long side gets as many pieces as fit, rounded.
+  - Before v10 the count was always columns. Landscape images got pieces that were too big.
   - Default: 24 columns down to 10. The easiest level must still be a challenge. 1 means off.
   - Pieces are copied without smoothing.
   - Each level uses its own seed.

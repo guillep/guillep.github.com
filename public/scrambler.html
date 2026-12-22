@@ -83,7 +83,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Scrambler</h1>
-  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v9.0.0</span></p>
+  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v10.0.0</span></p>
 </header>
 <main class="layout">
 <div class="maincol">
@@ -109,7 +109,7 @@ progress{width:100%;height:10px}
     <table class="recipes">
       <thead><tr><th>Order</th><th>On</th><th>Technique</th><th>Hardest</th><th>Easiest</th><th>Options</th></tr></thead>
       <tbody id="techRows">
-        <tr data-t="scramble"><td class="ord"><span class="step"></span><span class="arrows"><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></span></td><td><input type="checkbox" data-k="enabled.scramble"></td><td>Scramble<br><span class="hint">columns of square pieces</span></td><td><input type="number" min="1" max="80" data-k="hard.cols"></td><td><input type="number" min="1" max="80" data-k="easy.cols"></td><td class="hint">Every piece moves.</td></tr>
+        <tr data-t="scramble"><td class="ord"><span class="step"></span><span class="arrows"><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></span></td><td><input type="checkbox" data-k="enabled.scramble"></td><td>Scramble<br><span class="hint">square pieces along the short side</span></td><td><input type="number" min="1" max="80" data-k="hard.cols"></td><td><input type="number" min="1" max="80" data-k="easy.cols"></td><td class="hint">Every piece moves.</td></tr>
         <tr data-t="pixelate"><td class="ord"><span class="step"></span><span class="arrows"><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></span></td><td><input type="checkbox" data-k="enabled.pixelate"></td><td>Pixelation<br><span class="hint">blocks along the long side</span></td><td><input type="number" min="0" data-k="hard.pixel"></td><td><input type="number" min="0" data-k="easy.pixel"></td><td><select data-k="pixelate.interp"><option value="nearest">Blocky</option><option value="smooth">Smooth</option></select></td></tr>
         <tr data-t="blur"><td class="ord"><span class="step"></span><span class="arrows"><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></span></td><td><input type="checkbox" data-k="enabled.blur"></td><td>Blur<br><span class="hint">radius, px per 1000 px</span></td><td><input type="number" min="0" step="0.5" data-k="hard.blur"></td><td><input type="number" min="0" step="0.5" data-k="easy.blur"></td><td></td></tr>
       </tbody>
@@ -175,9 +175,11 @@ function engineFactory(){
   function mk(w,h){if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c}
   function toBlob(c,type,q){return c.convertToBlob?c.convertToBlob({type,quality:q}):new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Image encoding failed')),type,q))}
 
-  // Square pieces: the column count sets the piece size; rows follow from the image shape.
-  function scramble(ctx,w,h,cols,r){
-    cols=Math.max(1,Math.min(Math.round(cols),w));const rows=Math.max(1,Math.min(h,Math.round(cols*h/w)));
+  // Square pieces: n pieces along the short side sets the piece size; the long side follows.
+  function scramble(ctx,w,h,pieces,r){
+    pieces=Math.max(1,Math.round(pieces));let cols,rows;
+    if(w>=h){rows=Math.min(pieces,h);cols=Math.max(1,Math.min(w,Math.round(rows*w/h)))}
+    else{cols=Math.min(pieces,w);rows=Math.max(1,Math.min(h,Math.round(cols*h/w)))}
     const n=cols*rows,k=n;if(k<2)return;
     const src=mk(w,h);src.getContext('2d').drawImage(ctx.canvas,0,0);
     const idx=[];for(let i=0;i<n;i++)idx.push(i);
@@ -229,7 +231,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='9.0.0';
+const VERSION='10.0.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -282,7 +284,7 @@ function recipeText(i){
   const R=cfg.recipes[i];if(!R)return'Original';const p=[];
   if(cfg.enabled.blur&&R.blur>0)p.push(`blur ${R.blur}`);
   if(cfg.enabled.pixelate&&R.pixel>0)p.push(`pixel ${R.pixel}`);
-  if(cfg.enabled.scramble&&R.cols>1)p.push(`scramble ${R.cols} cols`);
+  if(cfg.enabled.scramble&&R.cols>1)p.push(`scramble ${R.cols} pieces`);
   return p.join(', ')||'no change';
 }
 function engineOpts(){return {enabled:{...cfg.enabled},pixelate:{...cfg.pixelate},order:cfg.order.slice()}}
@@ -397,7 +399,7 @@ function renderConfig(){
 }
 function renderRecipes(){
   const t=$('#recipeTable');const m=cfg.recipes.length;
-  let h='<thead><tr><th>Level</th><th>Blur</th><th>Pixelation</th><th>Scramble columns</th></tr></thead><tbody>';
+  let h='<thead><tr><th>Level</th><th>Blur</th><th>Pixelation</th><th>Scramble pieces</th></tr></thead><tbody>';
   cfg.recipes.forEach((R,i)=>{h+=`<tr><td>${i+1}</td>`+['blur','pixel','cols'].map(k=>`<td><input type="number" min="${k==='cols'?1:0}" ${k==='blur'?'step="0.5"':''} data-r="${i}" data-rk="${k}" value="${R[k]}" ${cfg.enabled[{pixel:'pixelate',cols:'scramble'}[k]||k]?'':'disabled'}></td>`).join('')+'</tr>'});
   h+=`<tr><td>Solution</td><td colspan="3" class="hint">No transformation</td></tr></tbody>`;
   t.innerHTML=h;
