@@ -35,6 +35,12 @@
 - Advanced: seed, processing size, PDF image format and JPEG quality, file size warning.
 - A failed image is retried only after settings change. Export leaves it out with a warning.
 - Below 900 px wide the sidebar goes under the main column.
+- Mobile (below 640 px, since v10.1.0):
+  - The Export box is a fixed bar at the bottom of the screen.
+  - Each Effects row becomes a card: order and on/off on the left, hardest and easiest side by side, options below.
+  - Inputs use 16 px text so iOS does not zoom.
+  - No horizontal page scroll. Image strips scroll on their own.
+- Touch screens: drag and drop does not work, so image cards show ‹ › buttons to reorder.
 - Files can be dropped anywhere on the page.
 - Every change re-renders the preview, generated levels and slide preview. Levels from old settings are marked for regeneration.
 

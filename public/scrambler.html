@@ -23,7 +23,34 @@ main{max-width:1440px;margin:0 auto;padding:16px}
 .side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
 .side label.f input[type=text],.side label.f input[type=number],.side label.f select{width:130px}
 button.wide{width:100%;margin-top:6px}
-@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none}}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none;overflow:visible}}
+.card .mv{display:none;gap:4px;margin-top:4px}.card .mv .btn{flex:1}.card .mv .btn:disabled{visibility:hidden}
+@media (pointer:coarse){.card .mv{display:flex}.fine-only{display:none}}
+@media (max-width:640px){
+  header{padding:12px 16px}main{padding:12px}.panel{padding:12px}
+  input,select,textarea{font-size:16px!important}
+  label.f input[type=number],label.f input[type=text],label.f select{width:120px}
+  table.recipes.tech thead{display:none}
+  table.recipes.tech,table.recipes.tech tbody{display:block}
+  table.recipes.tech tr{display:grid;grid-template-columns:52px 28px 1fr 1fr;grid-template-areas:"ord on name name" "ord . hard easy" "ord . opt opt";gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.recipes.tech td{border:0;padding:0;white-space:normal}
+  table.recipes.tech td:nth-child(1){grid-area:ord}
+  table.recipes.tech td:nth-child(2){grid-area:on}
+  table.recipes.tech td:nth-child(3){grid-area:name}
+  table.recipes.tech td:nth-child(4){grid-area:hard}
+  table.recipes.tech td:nth-child(5){grid-area:easy}
+  table.recipes.tech td:nth-child(6){grid-area:opt}
+  table.recipes.tech td:nth-child(6):empty{display:none}
+  table.recipes.tech td input[type=number]{width:100%}
+  table.recipes.tech td:nth-child(4)::before{content:"Hardest";display:block;font-size:11px;color:var(--muted)}
+  table.recipes.tech td:nth-child(5)::before{content:"Easiest";display:block;font-size:11px;color:var(--muted)}
+  .gallery{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+  .strip figure,.strip img{width:120px}.strip img{height:90px}
+  .group .head input{min-width:0;width:140px}
+  #exportPanel{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:12px 12px 0 0;z-index:5;box-shadow:0 -4px 16px #0003;max-height:40vh;overflow:auto}
+  body{padding-bottom:120px}
+  .lightbox .nav{width:40px;height:56px}
+}
 section.view{display:none}section.view.active{display:block}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
 .panel h2{margin:0 0 12px;font-size:16px}
@@ -54,6 +81,7 @@ label.f input[type=color]{width:60px;height:28px;border:1px solid var(--line);ba
 .tablewrap{overflow-x:auto}
 table.recipes{border-collapse:collapse;width:100%;font-size:13px}
 table.recipes th,table.recipes td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap}
+table.recipes input[type=checkbox]{width:auto!important;margin:0}
 table.recipes input{width:70px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}
 .strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .strip figure{margin:0;flex:0 0 auto;width:150px}
@@ -83,14 +111,14 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Scrambler</h1>
-  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v10.0.0</span></p>
+  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v10.1.0</span></p>
 </header>
 <main class="layout">
 <div class="maincol">
   <div class="panel">
     <div class="row">
       <h2 style="margin:0" id="imgCount">Images</h2>
-      <span class="hint">Drop files anywhere. Drag cards to reorder.</span>
+      <span class="hint fine-only">Drop files anywhere. Drag cards to reorder.</span>
       <span class="spacer"></span>
       <button class="btn" id="clearAll">Clear all</button>
     </div>
@@ -106,7 +134,7 @@ progress{width:100%;height:10px}
     <label class="f" style="max-width:420px"><span>Levels per image<br><span class="hint">+ 1 solution slide</span></span><input type="number" min="2" max="12" data-k="levels"></label>
     <p class="hint">Tick the techniques to use. Set how strong each is on the hardest level and on the easiest one. Levels in between are spaced evenly. Techniques are applied top to bottom: use the arrows to change the order.</p>
     <div class="tablewrap">
-    <table class="recipes">
+    <table class="recipes tech">
       <thead><tr><th>Order</th><th>On</th><th>Technique</th><th>Hardest</th><th>Easiest</th><th>Options</th></tr></thead>
       <tbody id="techRows">
         <tr data-t="scramble"><td class="ord"><span class="step"></span><span class="arrows"><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></span></td><td><input type="checkbox" data-k="enabled.scramble"></td><td>Scramble<br><span class="hint">square pieces along the short side</span></td><td><input type="number" min="1" max="80" data-k="hard.cols"></td><td><input type="number" min="1" max="80" data-k="easy.cols"></td><td class="hint">Every piece moves.</td></tr>
@@ -125,7 +153,7 @@ progress{width:100%;height:10px}
   <div class="panel"><h2>Slide preview</h2><div class="slides" id="slides"></div></div>
 </div>
 <aside class="side">
-  <div class="panel">
+  <div class="panel" id="exportPanel">
     <div class="row"><button class="btn primary" id="exportBtn" style="flex:1">Export</button><select id="exportFmt" class="btn"><option value="pdf">PDF</option><option value="zip">ZIP</option></select></div>
     <div style="margin-top:10px"><progress id="progress" value="0" max="1"></progress></div>
     <div class="row"><span class="hint" id="progressText" style="flex:1">Add images to start.</span><button class="btn small" id="cancel" disabled>Cancel</button></div>
@@ -231,7 +259,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='10.0.0';
+const VERSION='10.1.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -357,19 +385,20 @@ async function addImage(file){
 }
 function freeImage(img){URL.revokeObjectURL(img.thumb);freeLevels(img)}
 function freeLevels(img){if(img.levels)img.levels.forEach(l=>URL.revokeObjectURL(l.url));img.levels=null}
-$('#clearAll').onclick=()=>{if(busy||!images.length||!confirm('Remove all images?'))return;images.forEach(freeImage);images=[];renderImport()};
+$('#clearAll').onclick=()=>{if(busy||!images.length||!confirm('Remove all images?'))return;images.forEach(freeImage);images=[];refreshAll()};
 
 let dragUid=null;
 function renderImport(){
   $('#imgCount').textContent=images.length?`Images (${images.length})`:'Images';
   const g=$('#gallery');
-  g.innerHTML=images.map((im,i)=>`<div class="card" draggable="true" data-uid="${im.uid}"><span class="num">${i+1}</span><button class="rm" title="Remove" data-rm="${im.uid}">×</button><img class="thumb" src="${im.thumb}" alt=""><div class="name" title="${esc(im.name)}">${esc(im.name)}</div><div class="meta">${im.w}×${im.h} · <span class="status-${im.status}">${esc(im.status==='error'?'error':im.status)}</span></div></div>`).join('');
-  g.querySelectorAll('[data-rm]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(busy)return;const i=images.findIndex(x=>x.uid==b.dataset.rm);freeImage(images[i]);images.splice(i,1);renderImport()});
+  g.innerHTML=images.map((im,i)=>`<div class="card" draggable="true" data-uid="${im.uid}"><span class="num">${i+1}</span><button class="rm" title="Remove" data-rm="${im.uid}">×</button><img class="thumb" src="${im.thumb}" alt=""><div class="name" title="${esc(im.name)}">${esc(im.name)}</div><div class="meta">${im.w}×${im.h} · <span class="status-${im.status}">${esc(im.status==='error'?'error':im.status)}</span></div><div class="mv"><button class="btn small" data-move="-1" ${i===0?'disabled':''} aria-label="Move earlier">‹</button><button class="btn small" data-move="1" ${i===images.length-1?'disabled':''} aria-label="Move later">›</button></div></div>`).join('');
+  g.querySelectorAll('[data-move]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=images.findIndex(x=>x.uid==b.closest('.card').dataset.uid),j=i+ +b.dataset.move;if(j<0||j>=images.length)return;[images[i],images[j]]=[images[j],images[i]];refreshAll()});
+  g.querySelectorAll('[data-rm]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(busy)return;const i=images.findIndex(x=>x.uid==b.dataset.rm);freeImage(images[i]);images.splice(i,1);refreshAll()});
   g.querySelectorAll('.card').forEach(c=>{
     c.ondragstart=e=>{dragUid=+c.dataset.uid;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','x')};
     c.ondragend=()=>{dragUid=null;c.classList.remove('dragging');g.querySelectorAll('.dropbefore').forEach(x=>x.classList.remove('dropbefore'))};
     c.ondragover=e=>{if(dragUid==null)return;e.preventDefault();e.stopPropagation();g.querySelectorAll('.dropbefore').forEach(x=>x.classList.remove('dropbefore'));c.classList.add('dropbefore')};
-    c.ondrop=e=>{if(dragUid==null)return;e.preventDefault();e.stopPropagation();const from=images.findIndex(x=>x.uid===dragUid);const [m]=images.splice(from,1);const to=images.findIndex(x=>x.uid==c.dataset.uid);images.splice(to,0,m);renderImport()};
+    c.ondrop=e=>{if(dragUid==null)return;e.preventDefault();e.stopPropagation();const from=images.findIndex(x=>x.uid===dragUid);const [m]=images.splice(from,1);const to=images.findIndex(x=>x.uid==c.dataset.uid);images.splice(to,0,m);refreshAll()};
   });
 }
 
