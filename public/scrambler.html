@@ -77,7 +77,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v3.0.0</span></p>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v3.1.0</span></p>
   <nav class="steps">
     <button data-view="import" class="active">1. Import</button>
     <button data-view="config">2. Configure</button>
@@ -108,36 +108,18 @@ progress{width:100%;height:10px}
 </section>
 
 <section class="view" id="view-config">
-  <div class="grid2">
-    <div class="panel">
-      <h2>General</h2>
-      <label class="f">Number of levels (the solution is extra)<input type="number" min="2" max="12" data-k="levels"></label>
-      <label class="f">Random seed<span class="row"><input type="text" data-k="seed"><button class="btn small" id="randSeed">🎲</button></span></label>
-      <label class="f">Processing size (px, long side)<input type="number" min="400" max="4000" step="100" data-k="maxSide"></label>
-      <label class="f">Warn above file size (MB)<input type="number" min="1" max="500" data-k="maxMB"></label>
-      <p class="hint">The original is always the last level. Output format: PNG.</p>
-    </div>
-    <div class="panel">
-      <h2>Transformations</h2>
-      <label class="f">Tile scrambling<input type="checkbox" data-k="enabled.scramble"></label>
-      <label class="f">Pixelation<input type="checkbox" data-k="enabled.pixelate"></label>
-      <label class="f">&nbsp;&nbsp;Interpolation<select data-k="pixelate.interp"><option value="nearest">Nearest (blocky)</option><option value="smooth">Bilinear (smooth)</option></select></label>
-      <label class="f">Blur<input type="checkbox" data-k="enabled.blur"></label>
-      <label class="f">Noise<input type="checkbox" data-k="enabled.noise"></label>
-      <label class="f">&nbsp;&nbsp;Noise type<select data-k="noise.type"><option value="mono">Monochrome</option><option value="color">Color</option><option value="saltpepper">Salt &amp; pepper</option></select></label>
-      <label class="f">&nbsp;&nbsp;Distribution<select data-k="noise.dist"><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option></select></label>
-      <label class="f">&nbsp;&nbsp;Opacity (%)<input type="number" min="0" max="100" data-k="noise.opacity"></label>
-    </div>
-  </div>
   <div class="panel">
-    <h2>Difficulty recipes</h2>
-    <p class="hint">Set the hardest (level 1) and easiest modified level. Levels in between are interpolated. You can then edit any cell. Changing levels or endpoints recomputes the table. Blur radius is in px relative to a 1000 px image. Pixelation is blocks along the long side (0 = off). Scrambling always shuffles every piece; pieces are squares. Each level sets the number of columns; rows follow from the image shape (1 = off).</p>
+    <h2>Difficulty</h2>
+    <label class="f" style="max-width:420px">Number of levels (the solution comes after)<input type="number" min="2" max="12" data-k="levels"></label>
+    <p class="hint">Tick the techniques to use. Set how strong each is on the hardest level and on the easiest one. Levels in between follow a slow curve.</p>
     <div class="tablewrap">
     <table class="recipes">
-      <thead><tr><th></th><th>Blur</th><th>Pixelation</th><th>Scramble columns</th><th>Noise %</th></tr></thead>
+      <thead><tr><th>On</th><th>Technique</th><th>Hardest</th><th>Easiest</th><th>Options</th></tr></thead>
       <tbody>
-        <tr><td>Hardest</td><td><input type="number" min="0" step="0.5" data-k="hard.blur"></td><td><input type="number" min="0" data-k="hard.pixel"></td><td><input type="number" min="1" max="80" data-k="hard.cols"></td><td><input type="number" min="0" max="100" data-k="hard.noise"></td></tr>
-        <tr><td>Easiest</td><td><input type="number" min="0" step="0.5" data-k="easy.blur"></td><td><input type="number" min="0" data-k="easy.pixel"></td><td><input type="number" min="1" max="80" data-k="easy.cols"></td><td><input type="number" min="0" max="100" data-k="easy.noise"></td></tr>
+        <tr><td><input type="checkbox" data-k="enabled.scramble"></td><td>Scramble<br><span class="hint">columns of square pieces</span></td><td><input type="number" min="1" max="80" data-k="hard.cols"></td><td><input type="number" min="1" max="80" data-k="easy.cols"></td><td class="hint">Every piece moves.</td></tr>
+        <tr><td><input type="checkbox" data-k="enabled.pixelate"></td><td>Pixelation<br><span class="hint">blocks along the long side</span></td><td><input type="number" min="0" data-k="hard.pixel"></td><td><input type="number" min="0" data-k="easy.pixel"></td><td><select data-k="pixelate.interp"><option value="nearest">Blocky</option><option value="smooth">Smooth</option></select></td></tr>
+        <tr><td><input type="checkbox" data-k="enabled.blur"></td><td>Blur<br><span class="hint">radius, px per 1000 px</span></td><td><input type="number" min="0" step="0.5" data-k="hard.blur"></td><td><input type="number" min="0" step="0.5" data-k="easy.blur"></td><td></td></tr>
+        <tr><td><input type="checkbox" data-k="enabled.noise"></td><td>Noise<br><span class="hint">intensity %</span></td><td><input type="number" min="0" max="100" data-k="hard.noise"></td><td><input type="number" min="0" max="100" data-k="easy.noise"></td><td><select data-k="noise.type"><option value="mono">Mono</option><option value="color">Color</option><option value="saltpepper">Salt &amp; pepper</option></select> <select data-k="noise.dist"><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option></select> <span class="hint">opacity</span> <input type="number" min="0" max="100" data-k="noise.opacity" style="width:56px">%</td></tr>
       </tbody>
     </table>
     </div>
@@ -146,6 +128,17 @@ progress{width:100%;height:10px}
     <div class="msgs" id="recipeMsgs"></div>
     <h2 style="margin-top:16px">Progression preview <span class="hint" id="previewName"></span></h2>
     <div class="strip" id="previewStrip"><span class="hint">Import an image to see a preview.</span></div>
+  </div>
+  <div class="panel">
+    <details><summary><b>Advanced</b></summary>
+      <div style="max-width:520px;margin-top:8px">
+      <label class="f">Random seed<span class="row"><input type="text" data-k="seed"><button class="btn small" id="randSeed">🎲</button></span></label>
+      <p class="hint">Decides how pieces are shuffled and where noise falls. Same seed, same images, same result. Change it for a new shuffle.</p>
+      <label class="f">Processing size (px, long side)<input type="number" min="400" max="4000" step="100" data-k="maxSide"></label>
+      <p class="hint">Images are shrunk to this size before transforming. Bigger is sharper in the PDF but slower and heavier.</p>
+      <label class="f">Warn above file size (MB)<input type="number" min="1" max="500" data-k="maxMB"></label>
+      </div>
+    </details>
   </div>
   <div class="panel">
     <h2>PDF presentation</h2>
@@ -268,7 +261,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='3.0.0';
+const VERSION='3.1.0';
 const CURVE=1.6;
 const E=engineFactory();
 
@@ -294,7 +287,7 @@ const cfg={
   levels:4,seed:'guess-1',maxSide:1600,maxMB:25,
   enabled:{scramble:true,pixelate:false,blur:false,noise:false},
   pixelate:{interp:'nearest'},noise:{type:'mono',dist:'gaussian',opacity:60},
-  hard:{blur:0,pixel:0,cols:24,noise:40},easy:{blur:0,pixel:0,cols:10,noise:0},
+  hard:{blur:12,pixel:16,cols:24,noise:50},easy:{blur:2,pixel:80,cols:10,noise:15},
   recipes:[],
   pdf:{title:'Guess the image',subtitle:'',showCount:true,aspect:'16:9',bg:'#111111',showLevel:true,showDiff:true,format:'auto',quality:90}
 };
@@ -467,7 +460,7 @@ async function runPreview(){
     const blobs=await E.generate(bitmap,w,h,cfg.recipes,engineOpts(),imageSeed(img));bitmap.close();
     if(run!==previewRun)return;
     previewUrls.forEach(u=>URL.revokeObjectURL(u));previewUrls=blobs.map(b=>URL.createObjectURL(b));
-    strip.innerHTML=previewUrls.map((u,i)=>`<figure><img src="${u}" alt="" data-pv="${i}"><figcaption><b>${i<cfg.levels?'Level '+(i+1):'Solution'}</b> · ${diffLabel(i)}<br>${esc(recipeText(i))}</figcaption></figure>`).join('');
+    strip.innerHTML=previewUrls.map((u,i)=>`<figure><img src="${u}" alt="" data-pv="${i}"><figcaption>${i<cfg.levels?'<b>Level '+(i+1)+'</b> · '+diffLabel(i):'<b>Solution</b>'}<br>${esc(recipeText(i))}</figcaption></figure>`).join('');
     strip.querySelectorAll('img').forEach(el=>el.onclick=()=>openLightbox(previewUrls.map((u,i)=>({url:u,cap:`Preview · ${i<cfg.levels?'Level '+(i+1):'Solution'} · ${diffLabel(i)} · ${recipeText(i)}`})),+el.dataset.pv));
   }catch(e){strip.innerHTML=`<span class="hint">Preview failed: ${esc(e.message)}</span>`}
 }
@@ -514,7 +507,7 @@ function renderReview(){
   if(!images.length){g.innerHTML='<p class="hint">No images imported.</p>';renderSlides();return}
   g.innerHTML=images.map((im,qi)=>{
     const stale=im.levels&&im.genKey!==key;
-    const strip=im.levels?im.levels.map((l,i)=>`<figure><img src="${l.url}" alt="" data-lb="${im.uid}:${i}"><figcaption><b>${i<cfg.levels?'Level '+(i+1):'Solution'}</b> · ${diffLabel(i)}<br>${esc(im.genKey===key?recipeText(i):'')}</figcaption></figure>`).join(''):`<span class="hint">${im.status==='processing'?'Processing…':im.status==='error'?esc('Error: '+im.error):'Not generated.'}</span>`;
+    const strip=im.levels?im.levels.map((l,i)=>`<figure><img src="${l.url}" alt="" data-lb="${im.uid}:${i}"><figcaption>${i<cfg.levels?'<b>Level '+(i+1)+'</b> · '+diffLabel(i):'<b>Solution</b>'}<br>${esc(im.genKey===key?recipeText(i):'')}</figcaption></figure>`).join(''):`<span class="hint">${im.status==='processing'?'Processing…':im.status==='error'?esc('Error: '+im.error):'Not generated.'}</span>`;
     return `<div class="group"><div class="head"><img src="${im.thumb}" style="width:56px;height:42px;object-fit:contain" alt=""><b>Q${qi+1}</b><span>${esc(im.name)}</span><label class="hint">Answer <input data-ans="${im.uid}" value="${esc(im.answer)}"></label><span class="status-${im.status}">${im.status}</span>${stale?'<span class="stale">settings changed, regenerate</span>':''}<span class="spacer"></span><button class="btn small" data-regen="${im.uid}" ${busy?'disabled':''}>Regenerate</button></div><div class="strip">${strip}</div></div>`;
   }).join('');
   g.querySelectorAll('[data-ans]').forEach(el=>el.oninput=()=>{images.find(x=>x.uid==el.dataset.ans).answer=el.value;renderSlides()});
@@ -663,7 +656,7 @@ $('#exportZip').onclick=async()=>{
 };
 
 // ---------- Init ----------
-const DEFAULTS=JSON.parse(JSON.stringify(cfg)),CFG_KEY='scrambler.settings.v3';
+const DEFAULTS=JSON.parse(JSON.stringify(cfg)),CFG_KEY='scrambler.settings.v4';
 function saveCfg(){try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){}}
 function loadCfg(){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(CFG_KEY))}catch(e){}
