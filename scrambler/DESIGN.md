@@ -16,11 +16,19 @@
 - Image processing runs in a Web Worker with OffscreenCanvas. If that is missing, it runs on the main thread.
 - Images are processed one at a time. Generation can be cancelled.
 
+## Naming
+
+- App name: Scrambler. Used in the header, tab title, PDF Creator and ZIP manifest.
+- UI and PDF text are in English. Multilingual comes later.
+- Sections: Images (n), Effects (Levels per image, Levels table, Preview), Generated levels, Slide preview. Sidebar: Export, Export options, Advanced.
+- Levels are named by number only. Difficulty labels (Very hard, Easy…) were removed in v9.0.0: they only fit a fixed number of levels.
+- "Solution" for the reveal slide, "Solutions" for the final PDF section. Not "Answer key".
+
 ## Layout
 
 - One page, no wizard steps. Changed in v6.0.0.
-- Main column, one scroll: images (gallery and drop zone), Difficulty with preview, Results, Slide order.
-- Right sidebar, sticky: Export button with a format dropdown (PDF slides / ZIP images), progress, Cancel, Export options, Advanced, Reset.
+- Main column, one scroll: Images (gallery and drop zone), Effects with Preview, Generated levels, Slide preview.
+- Right sidebar, sticky: Export button with a format dropdown (PDF / ZIP), progress, Cancel, Export options, Advanced, Reset.
 - No Generate button (since v8.0.0). Generation runs in the background 600 ms after images or settings change.
 - Export first waits for, or finishes, any pending generation, then builds the file.
 - Export options: title, subtitle, aspect ratio, background, what the slides show.
@@ -28,7 +36,7 @@
 - A failed image is retried only after settings change. Export leaves it out with a warning.
 - Below 900 px wide the sidebar goes under the main column.
 - Files can be dropped anywhere on the page.
-- Every change re-renders the preview, results and slide order. Results from old settings are marked for regeneration.
+- Every change re-renders the preview, generated levels and slide preview. Levels from old settings are marked for regeneration.
 
 ## Levels
 
@@ -45,11 +53,11 @@
 
 ## Transformations
 
-- One Difficulty table: per technique, an on/off box, hardest value, easiest value and options.
+- One Effects table: per technique, an on/off box, hardest value, easiest value and options.
 - The collapsed Levels table shows and edits the per-level values.
 - Defaults when turned on: pixelation 10→20 blocks, blur 100→20.
 
-- The order is configurable (since v6.1.0): arrows on each row of the Difficulty table. Rows apply top to bottom.
+- The order is configurable (since v6.1.0): arrows on each row of the Effects table. Rows apply top to bottom.
 - Default order (since v7.0.0): pixelate, blur, scramble.
 - Scramble last keeps piece edges sharp: blur and pixelation act on the original, then pieces are shuffled.
 - The order is saved in settings and is part of the generation key.
@@ -81,7 +89,7 @@
 
 ## Preview
 
-- The progression preview uses the first image at up to 1000 px.
+- The preview uses the first image at up to 1000 px.
 - It used to be 480 px, which looked blurry when enlarged.
 
 ## Images
@@ -93,12 +101,12 @@
 ## PDF
 
 - 16:9 by default (960×540 pt), or 4:3.
-- Slides: a title slide, then every level of every question in order, then an answer-key divider, then answer pages with 6 per page.
-- Game slides show the question number. The level number and difficulty label are optional. No filenames or answers.
+- Slides: a title slide, then every level of every question in order, then a "Solutions" divider, then solution pages with 6 per page.
+- Game slides show the question number. The level number ("Level 2 / 4") is optional. The last slide of each question says "Solution". No filenames or answers.
 - The answer for each question can be edited. It defaults to the filename without its extension.
 - Level images are JPEG, or PNG if the image is transparent. You can choose always PNG.
 - The original is embedded as is when safe: PNG files, and JPEGs with no rotation. Otherwise it is re-encoded.
-- Each image is embedded once and reused on the answer slides.
+- Each image is embedded once and reused on the solution pages.
 - Helvetica only (standard font). Characters outside WinAnsi become `?`.
 
 ## Privacy
