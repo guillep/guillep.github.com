@@ -33,9 +33,9 @@
 
 - One Difficulty table: per technique, an on/off box, hardest value, easiest value and options.
 - The collapsed Levels table shows and edits the per-level values.
-- Defaults when turned on: pixelation 10→20 blocks, blur 100→20, noise 50→15%.
+- Defaults when turned on: pixelation 10→20 blocks, blur 100→20.
 
-Applied in this order: scramble, pixelate, blur, noise.
+Applied in this order: scramble, pixelate, blur.
 
 - **Scramble** (on by default). It always shuffles 100% of the pieces. Every piece moves.
   - Pieces are squares. Each level sets only the number of columns.
@@ -45,7 +45,7 @@ Applied in this order: scramble, pixelate, blur, noise.
   - Each level uses its own seed.
 - **Pixelate** (off by default). The value is blocks along the long side. 0 means off. Nearest or bilinear upscaling.
 - **Blur** (off by default). Gaussian, made from three box blurs. It is our own code, not canvas `filter`, so it gives the same result in every browser. The radius is in px for a 1000 px image and scales with image size. Uses premultiplied alpha.
-- **Noise** (off by default). Monochrome, colour or salt & pepper. Gaussian or uniform. Global opacity.
+- **Noise** was removed in v5.0.0. It hid little: shapes and colours stayed readable. Do not add it back without a reason.
 
 ## Determinism
 
