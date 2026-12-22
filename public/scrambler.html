@@ -111,7 +111,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Scrambler</h1>
-  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v10.1.0</span></p>
+  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v10.2.0</span></p>
 </header>
 <main class="layout">
 <div class="maincol">
@@ -160,13 +160,14 @@ progress{width:100%;height:10px}
     <div class="msgs" id="reviewMsgs"></div>
   </div>
   <div class="panel">
-    <h2>Export options</h2>
+    <details><summary><b>Export options</b></summary><div style="margin-top:8px">
     <label class="f">Title<input type="text" data-k="pdf.title"></label>
     <label class="f">Subtitle<input type="text" data-k="pdf.subtitle"></label>
     <label class="f">Aspect ratio<select data-k="pdf.aspect"><option value="16:9">16:9</option><option value="4:3">4:3</option></select></label>
     <label class="f">Background<input type="color" data-k="pdf.bg"></label>
     <label class="f">Show question count<input type="checkbox" data-k="pdf.showCount"></label>
     <label class="f">Show level numbers<input type="checkbox" data-k="pdf.showLevel"></label>
+    </div></details>
   </div>
   <div class="panel">
     <details><summary><b>Advanced</b></summary>
@@ -259,7 +260,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='10.1.0';
+const VERSION='10.2.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
