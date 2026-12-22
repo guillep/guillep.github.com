@@ -44,7 +44,10 @@
 - The collapsed Levels table shows and edits the per-level values.
 - Defaults when turned on: pixelation 10→20 blocks, blur 100→20.
 
-Applied in this order: scramble, pixelate, blur.
+- The order is configurable (since v6.1.0): arrows on each row of the Difficulty table. Rows apply top to bottom.
+- Default order: scramble, pixelate, blur.
+- Scramble last keeps piece edges sharp: blur and pixelation act on the original, then pieces are shuffled.
+- The order is saved in settings and is part of the generation key.
 
 - **Scramble** (on by default). It always shuffles 100% of the pieces. Every piece moves.
   - Pieces are squares. Each level sets only the number of columns.

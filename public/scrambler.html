@@ -44,6 +44,7 @@ button.small{padding:3px 8px;font-size:12px}
 .card .rm{position:absolute;top:8px;right:8px;background:#000a;color:#fff;border:0;border-radius:50%;width:22px;height:22px;cursor:pointer}
 .card .num{position:absolute;top:8px;left:8px;background:#000a;color:#fff;border-radius:4px;font-size:11px;padding:1px 5px}
 .status-error{color:var(--err)}.status-done{color:var(--ok)}.status-processing{color:var(--accent)}
+.ord{white-space:nowrap}.ord .step{display:inline-block;width:18px;color:var(--muted)}.ord .btn{padding:1px 6px;margin-right:2px}
 .msgs div{font-size:13px;padding:4px 0}.msgs .warn{color:var(--warn)}.msgs .err{color:var(--err)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 label.f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-size:14px}
@@ -82,7 +83,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v6.0.0</span></p>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v6.1.0</span></p>
 </header>
 <main class="layout">
 <div class="maincol">
@@ -103,14 +104,14 @@ progress{width:100%;height:10px}
   <div class="panel">
     <h2>Difficulty</h2>
     <label class="f" style="max-width:420px">Number of levels (the solution comes after)<input type="number" min="2" max="12" data-k="levels"></label>
-    <p class="hint">Tick the techniques to use. Set how strong each is on the hardest level and on the easiest one. Levels in between are spaced evenly.</p>
+    <p class="hint">Tick the techniques to use. Set how strong each is on the hardest level and on the easiest one. Levels in between are spaced evenly. Techniques are applied top to bottom: use the arrows to change the order.</p>
     <div class="tablewrap">
     <table class="recipes">
-      <thead><tr><th>On</th><th>Technique</th><th>Hardest</th><th>Easiest</th><th>Options</th></tr></thead>
-      <tbody>
-        <tr><td><input type="checkbox" data-k="enabled.scramble"></td><td>Scramble<br><span class="hint">columns of square pieces</span></td><td><input type="number" min="1" max="80" data-k="hard.cols"></td><td><input type="number" min="1" max="80" data-k="easy.cols"></td><td class="hint">Every piece moves.</td></tr>
-        <tr><td><input type="checkbox" data-k="enabled.pixelate"></td><td>Pixelation<br><span class="hint">blocks along the long side</span></td><td><input type="number" min="0" data-k="hard.pixel"></td><td><input type="number" min="0" data-k="easy.pixel"></td><td><select data-k="pixelate.interp"><option value="nearest">Blocky</option><option value="smooth">Smooth</option></select></td></tr>
-        <tr><td><input type="checkbox" data-k="enabled.blur"></td><td>Blur<br><span class="hint">radius, px per 1000 px</span></td><td><input type="number" min="0" step="0.5" data-k="hard.blur"></td><td><input type="number" min="0" step="0.5" data-k="easy.blur"></td><td></td></tr>
+      <thead><tr><th>Order</th><th>On</th><th>Technique</th><th>Hardest</th><th>Easiest</th><th>Options</th></tr></thead>
+      <tbody id="techRows">
+        <tr data-t="scramble"><td class="ord"><span class="step"></span><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></td><td><input type="checkbox" data-k="enabled.scramble"></td><td>Scramble<br><span class="hint">columns of square pieces</span></td><td><input type="number" min="1" max="80" data-k="hard.cols"></td><td><input type="number" min="1" max="80" data-k="easy.cols"></td><td class="hint">Every piece moves.</td></tr>
+        <tr data-t="pixelate"><td class="ord"><span class="step"></span><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></td><td><input type="checkbox" data-k="enabled.pixelate"></td><td>Pixelation<br><span class="hint">blocks along the long side</span></td><td><input type="number" min="0" data-k="hard.pixel"></td><td><input type="number" min="0" data-k="easy.pixel"></td><td><select data-k="pixelate.interp"><option value="nearest">Blocky</option><option value="smooth">Smooth</option></select></td></tr>
+        <tr data-t="blur"><td class="ord"><span class="step"></span><button class="btn small" data-mv="-1" title="Apply earlier">↑</button><button class="btn small" data-mv="1" title="Apply later">↓</button></td><td><input type="checkbox" data-k="enabled.blur"></td><td>Blur<br><span class="hint">radius, px per 1000 px</span></td><td><input type="number" min="0" step="0.5" data-k="hard.blur"></td><td><input type="number" min="0" step="0.5" data-k="easy.blur"></td><td></td></tr>
       </tbody>
     </table>
     </div>
@@ -218,9 +219,11 @@ function engineFactory(){
       ctx.drawImage(bitmap,0,0,w,h);
       const R=recipes[i];
       if(R){
-        if(opt.enabled.scramble&&R.cols>1)scramble(ctx,w,h,R.cols,rng(seed,i,'scramble'));
-        if(opt.enabled.pixelate&&R.pixel>0)pixelate(ctx,w,h,R.pixel,opt.pixelate.interp);
-        if(opt.enabled.blur&&R.blur>0)blur(ctx,w,h,R.blur*Math.max(w,h)/1000);
+        for(const t of opt.order){
+          if(t==='scramble'&&opt.enabled.scramble&&R.cols>1)scramble(ctx,w,h,R.cols,rng(seed,i,'scramble'));
+          if(t==='pixelate'&&opt.enabled.pixelate&&R.pixel>0)pixelate(ctx,w,h,R.pixel,opt.pixelate.interp);
+          if(t==='blur'&&opt.enabled.blur&&R.blur>0)blur(ctx,w,h,R.blur*Math.max(w,h)/1000);
+        }
       }
       out.push(await toBlob(c,'image/png'));
       if(onLevel)onLevel(i+1);
@@ -229,7 +232,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='6.0.0';
+const VERSION='6.1.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -253,7 +256,7 @@ function killWorker(){if(worker){worker.terminate();worker=null}for(const j of j
 const cfg={
   levels:4,seed:'guess-1',maxSide:1600,maxMB:25,
   enabled:{scramble:true,pixelate:false,blur:false},
-  pixelate:{interp:'nearest'},
+  pixelate:{interp:'nearest'},order:['scramble','pixelate','blur'],
   hard:{blur:100,pixel:10,cols:24},easy:{blur:20,pixel:20,cols:10},
   recipes:[],
   pdf:{title:'Guess the image',subtitle:'',showCount:true,aspect:'16:9',bg:'#111111',showLevel:true,showDiff:true,format:'auto',quality:90}
@@ -285,7 +288,7 @@ function recipeText(i){
   if(cfg.enabled.scramble&&R.cols>1)p.push(`scramble ${R.cols} cols`);
   return p.join(', ')||'no change';
 }
-function engineOpts(){return {enabled:{...cfg.enabled},pixelate:{...cfg.pixelate}}}
+function engineOpts(){return {enabled:{...cfg.enabled},pixelate:{...cfg.pixelate},order:cfg.order.slice()}}
 function genKey(){return JSON.stringify([cfg.levels,cfg.seed,cfg.maxSide,engineOpts(),cfg.recipes])}
 function imageSeed(img){return cfg.seed+'|'+img.id}
 
@@ -385,7 +388,13 @@ function bindInputs(){
     });
   });
 }
+function renderOrder(){
+  const tb=$('#techRows');
+  cfg.order.forEach((t,i)=>{const tr=tb.querySelector(`tr[data-t="${t}"]`);tb.appendChild(tr);tr.querySelector('.step').textContent=(i+1)+'.';tr.querySelector('[data-mv="-1"]').disabled=i===0;tr.querySelector('[data-mv="1"]').disabled=i===cfg.order.length-1});
+}
+$('#techRows').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b)return;const t=b.closest('tr').dataset.t,i=cfg.order.indexOf(t),j=i+ +b.dataset.mv;if(j<0||j>=cfg.order.length)return;[cfg.order[i],cfg.order[j]]=[cfg.order[j],cfg.order[i]];saveCfg();renderOrder();renderReview();schedulePreview()});
 function renderConfig(){
+  renderOrder();
   document.querySelectorAll('[data-k]').forEach(el=>{const v=getK(cfg,el.dataset.k);if(el.type==='checkbox')el.checked=v;else el.value=v});
   renderRecipes();
 }
@@ -626,6 +635,7 @@ function loadCfg(){
   merge(cfg,saved);
   const ok=Array.isArray(cfg.recipes)&&cfg.recipes.length===cfg.levels&&cfg.recipes.every(R=>R&&['blur','pixel','cols'].every(k=>typeof R[k]==='number'));
   if(!ok)buildRecipes();
+  const ord=['scramble','pixelate','blur'];if(!Array.isArray(cfg.order)||cfg.order.length!==3||!ord.every(t=>cfg.order.includes(t)))cfg.order=ord.slice();
 }
 $('#resetCfg').onclick=()=>{if(!confirm('Reset all settings to defaults?'))return;const d=JSON.parse(JSON.stringify(DEFAULTS));for(const k in d)cfg[k]=d[k];buildRecipes();saveCfg();renderConfig();schedulePreview()};
 loadCfg();bindInputs();renderConfig();refreshAll();
