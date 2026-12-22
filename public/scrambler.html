@@ -111,7 +111,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Scrambler</h1>
-  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v10.2.0</span></p>
+  <p>Turn images into a guessing game. Everything stays in your browser. <span class="hint">v10.3.0</span></p>
 </header>
 <main class="layout">
 <div class="maincol">
@@ -163,7 +163,7 @@ progress{width:100%;height:10px}
     <details><summary><b>Export options</b></summary><div style="margin-top:8px">
     <label class="f">Title<input type="text" data-k="pdf.title"></label>
     <label class="f">Subtitle<input type="text" data-k="pdf.subtitle"></label>
-    <label class="f">Aspect ratio<select data-k="pdf.aspect"><option value="16:9">16:9</option><option value="4:3">4:3</option></select></label>
+    <label class="f">Aspect ratio<select data-k="pdf.aspect"><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="9:16">9:16 (phone, portrait)</option></select></label>
     <label class="f">Background<input type="color" data-k="pdf.bg"></label>
     <label class="f">Show question count<input type="checkbox" data-k="pdf.showCount"></label>
     <label class="f">Show level numbers<input type="checkbox" data-k="pdf.showLevel"></label>
@@ -260,7 +260,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='10.2.0';
+const VERSION='10.3.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -530,7 +530,7 @@ function slidePlan(){
 function levelLabel(l){const L=cfg.levels,parts=[];if(l===L)return 'Solution';if(cfg.pdf.showLevel)parts.push(`Level ${l+1} / ${L}`);return parts.join(' · ')}
 function renderSlides(){
   const plan=slidePlan(),fg=textColor(cfg.pdf.bg),box=$('#slides');
-  const ar=cfg.pdf.aspect==='4:3'?'4/3':'16/9';
+  const ar=cfg.pdf.aspect.replace(':','/');
   if(plan.length<=2){box.innerHTML='<p class="hint">Generate images to see the slide order.</p>';return}
   box.innerHTML=plan.map((s,i)=>{
     let inner='';
@@ -568,7 +568,7 @@ async function buildPdf(onStep){
   const doc=await PDFDocument.create();
   doc.setTitle(pdfSafe(cfg.pdf.title));doc.setCreator('Scrambler v'+VERSION);doc.setProducer('pdf-lib');
   const font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
-  const [W,H]=cfg.pdf.aspect==='4:3'?[720,540]:[960,540];
+  const [W,H]={'4:3':[720,540],'9:16':[540,960]}[cfg.pdf.aspect]||[960,540];
   const bg=rgb(...hexRgb(cfg.pdf.bg)),tc=textColor(cfg.pdf.bg),fg=rgb(...tc.v),dim=rgb(...tc.dim);
   const usePng=im=>cfg.pdf.format==='png'||im.hasAlpha,q=cfg.pdf.quality/100;
   const cache=new Map();
@@ -606,7 +606,7 @@ async function buildPdf(onStep){
       center(p,'Solutions',bold,44,H/2+10,fg);center(p,'Spoilers below. End of the game.',font,18,H/2-26,dim);
     }else{
       p.drawText('Solutions',{x:28,y:H-38,size:20,font:bold,color:fg});
-      const cols=3,rows=2,gx=24,top=H-60,cw=(W-gx*2)/cols,ch=(top-16)/rows;
+      const portrait=H>W,cols=portrait?2:3,rows=portrait?3:2,gx=24,top=H-60,cw=(W-gx*2)/cols,ch=(top-16)/rows;
       for(let j=0;j<s.items.length;j++){
         const it=s.items[j],cx=gx+(j%cols)*cw,cy=top-Math.floor(j/cols)*ch-ch;
         fit(p,await embedLevel(it.im,cfg.levels),cx+8,cy+30,cw-16,ch-38);

@@ -107,7 +107,8 @@
 
 ## PDF
 
-- 16:9 by default (960×540 pt), or 4:3.
+- 16:9 by default (960×540 pt), 4:3 (720×540 pt), or 9:16 portrait for phones (540×960 pt, since v10.3.0).
+- Solution pages use a 3×2 grid, or 2×3 in portrait.
 - Slides: a title slide, then every level of every question in order, then a "Solutions" divider, then solution pages with 6 per page.
 - Game slides show the question number. The level number ("Level 2 / 4") is optional. The last slide of each question says "Solution". No filenames or answers.
 - The answer for each question can be edited. It defaults to the filename without its extension.
