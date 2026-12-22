@@ -22,9 +22,9 @@
 - The solution (the original) is not a level. It comes after them: 4 levels give 4 + 1 slides per question.
 - Every image uses the same recipe per level. No per-image difficulty.
 - You set the hardest and easiest recipe. Levels in between are interpolated.
-- Interpolation follows a slow curve: t^1.6 (`CURVE`). Difficulty stays high longer, then drops near the end.
-- Columns and noise are linear on that curve. Blur and pixelation are geometric on it.
-- Default columns with 4 levels: 24, 22, 17, 10.
+- Interpolation is linear for every technique, from hardest to easiest.
+- A slow curve (t^1.6) was tried in v3. The drop in difficulty did not feel noticeable. Tune difficulty with the hardest values instead.
+- Default columns with 4 levels: 24, 19, 15, 10.
 - Any cell in the levels table can be edited by hand. The table is collapsed by default.
 - Changing the level count or the endpoints rebuilds the table and drops hand edits.
 - The page warns when a transformation does not get easier at every level.

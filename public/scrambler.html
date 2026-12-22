@@ -77,7 +77,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v3.1.0</span></p>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v4.0.0</span></p>
   <nav class="steps">
     <button data-view="import" class="active">1. Import</button>
     <button data-view="config">2. Configure</button>
@@ -111,7 +111,7 @@ progress{width:100%;height:10px}
   <div class="panel">
     <h2>Difficulty</h2>
     <label class="f" style="max-width:420px">Number of levels (the solution comes after)<input type="number" min="2" max="12" data-k="levels"></label>
-    <p class="hint">Tick the techniques to use. Set how strong each is on the hardest level and on the easiest one. Levels in between follow a slow curve.</p>
+    <p class="hint">Tick the techniques to use. Set how strong each is on the hardest level and on the easiest one. Levels in between are spaced evenly.</p>
     <div class="tablewrap">
     <table class="recipes">
       <thead><tr><th>On</th><th>Technique</th><th>Hardest</th><th>Easiest</th><th>Options</th></tr></thead>
@@ -261,8 +261,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='3.1.0';
-const CURVE=1.6;
+const VERSION='4.0.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -304,11 +303,10 @@ const tick=()=>new Promise(r=>setTimeout(r,0));
 function buildRecipes(){
   const m=cfg.levels,H=cfg.hard,Z=cfg.easy;
   cfg.recipes=Array.from({length:m},(_,i)=>{
-    // Slow curve: difficulty stays high longer, then drops near the end.
-    const t=Math.pow(m===1?1:i/(m-1),CURVE);
+    // Linear from hardest to easiest.
+    const t=m===1?1:i/(m-1);
     const lin=(a,b)=>a+(b-a)*t;
-    const geo=(a,b)=>a>0&&b>0?a*Math.pow(b/a,t):lin(a,b);
-    return {blur:Math.round(geo(H.blur,Z.blur)*10)/10,pixel:Math.round(geo(H.pixel,Z.pixel)),cols:Math.max(1,Math.round(lin(H.cols,Z.cols))),noise:Math.round(lin(H.noise,Z.noise))};
+    return {blur:Math.round(lin(H.blur,Z.blur)*10)/10,pixel:Math.round(lin(H.pixel,Z.pixel)),cols:Math.max(1,Math.round(lin(H.cols,Z.cols))),noise:Math.round(lin(H.noise,Z.noise))};
   });
 }
 function diffLabel(i){const m=cfg.levels;if(i>=m)return'Solution';const h=m===1?0:1-i/(m-1);return h>=.8?'Very hard':h>=.6?'Hard':h>=.4?'Medium-hard':h>=.2?'Medium':'Easy'}
