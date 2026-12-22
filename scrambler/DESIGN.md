@@ -18,7 +18,7 @@
 
 ## Levels
 
-- Number of levels: 3–12, default 6. The original is always the last level.
+- Number of levels: 3–12, default 4. The original is always the last level.
 - Every image uses the same recipe per level. No per-image difficulty.
 - You set the hardest and easiest recipe. Levels in between are interpolated.
 - Interpolation is geometric for grid sizes and blur, linear for noise.
@@ -30,7 +30,12 @@
 
 Applied in this order: scramble, pixelate, blur, noise.
 
-- **Scramble** (on by default). It always shuffles 100% of the pieces. Difficulty comes from the grid size: each level sets columns × rows. Default: 16×16 down to 3×3. 1×1 means off. Every piece moves. Each level uses its own seed.
+- **Scramble** (on by default). It always shuffles 100% of the pieces. Every piece moves.
+  - Pieces are squares. Each level sets only the number of columns.
+  - Piece size = width / columns. Rows = height / piece size, rounded.
+  - Default: 24 columns down to 5. 1 means off.
+  - Pieces are copied without smoothing.
+  - Each level uses its own seed.
 - **Pixelate** (off by default). The value is blocks along the long side. 0 means off. Nearest or bilinear upscaling.
 - **Blur** (off by default). Gaussian, made from three box blurs. It is our own code, not canvas `filter`, so it gives the same result in every browser. The radius is in px for a 1000 px image and scales with image size. Uses premultiplied alpha.
 - **Noise** (off by default). Monochrome, colour or salt & pepper. Gaussian or uniform. Global opacity.
@@ -40,6 +45,18 @@ Applied in this order: scramble, pixelate, blur, noise.
 - Image id: hash of the file's bytes and its size. It does not depend on the filename or the order.
 - Image seed: global seed plus image id.
 - Same files, settings and seed give the same PNGs.
+
+## Settings
+
+- All settings are saved in `localStorage` (`scrambler.settings.v2`), including hand-edited recipes.
+- Saved settings are merged onto the defaults. Unknown or wrong-typed keys are ignored.
+- "Reset to defaults" clears them back.
+- Change the key when the settings shape breaks.
+
+## Preview
+
+- The progression preview uses the first image at up to 1000 px.
+- It used to be 480 px, which looked blurry when enlarged.
 
 ## Images
 
