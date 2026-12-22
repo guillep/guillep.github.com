@@ -45,7 +45,7 @@
 - Defaults when turned on: pixelation 10→20 blocks, blur 100→20.
 
 - The order is configurable (since v6.1.0): arrows on each row of the Difficulty table. Rows apply top to bottom.
-- Default order: scramble, pixelate, blur.
+- Default order (since v7.0.0): pixelate, blur, scramble.
 - Scramble last keeps piece edges sharp: blur and pixelation act on the original, then pieces are shuffled.
 - The order is saved in settings and is part of the generation key.
 

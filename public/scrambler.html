@@ -83,7 +83,7 @@ progress{width:100%;height:10px}
 <body>
 <header>
   <h1>Image Guessing Generator</h1>
-  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v6.1.0</span></p>
+  <p>All images are processed locally in your browser. Nothing is uploaded. <span class="hint">v7.0.0</span></p>
 </header>
 <main class="layout">
 <div class="maincol">
@@ -232,7 +232,7 @@ function engineFactory(){
   }
   return {hashStr,hashBytes,mulberry32,generate,mk,toBlob};
 }
-const VERSION='6.1.0';
+const VERSION='7.0.0';
 const E=engineFactory();
 
 // ---------- Worker plumbing ----------
@@ -256,7 +256,7 @@ function killWorker(){if(worker){worker.terminate();worker=null}for(const j of j
 const cfg={
   levels:4,seed:'guess-1',maxSide:1600,maxMB:25,
   enabled:{scramble:true,pixelate:false,blur:false},
-  pixelate:{interp:'nearest'},order:['scramble','pixelate','blur'],
+  pixelate:{interp:'nearest'},order:['pixelate','blur','scramble'],
   hard:{blur:100,pixel:10,cols:24},easy:{blur:20,pixel:20,cols:10},
   recipes:[],
   pdf:{title:'Guess the image',subtitle:'',showCount:true,aspect:'16:9',bg:'#111111',showLevel:true,showDiff:true,format:'auto',quality:90}
@@ -635,7 +635,7 @@ function loadCfg(){
   merge(cfg,saved);
   const ok=Array.isArray(cfg.recipes)&&cfg.recipes.length===cfg.levels&&cfg.recipes.every(R=>R&&['blur','pixel','cols'].every(k=>typeof R[k]==='number'));
   if(!ok)buildRecipes();
-  const ord=['scramble','pixelate','blur'];if(!Array.isArray(cfg.order)||cfg.order.length!==3||!ord.every(t=>cfg.order.includes(t)))cfg.order=ord.slice();
+  const ord=DEFAULTS.order;if(!Array.isArray(cfg.order)||cfg.order.length!==3||!ord.every(t=>cfg.order.includes(t)))cfg.order=ord.slice();
 }
 $('#resetCfg').onclick=()=>{if(!confirm('Reset all settings to defaults?'))return;const d=JSON.parse(JSON.stringify(DEFAULTS));for(const k in d)cfg[k]=d[k];buildRecipes();saveCfg();renderConfig();schedulePreview()};
 loadCfg();bindInputs();renderConfig();refreshAll();
